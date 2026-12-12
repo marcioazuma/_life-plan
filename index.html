@@ -264,6 +264,7 @@ const NOME_PASTA='01. PLATAFORMA FAMILIAR';
 const ARQ='dados.json';
 const SCOPES=['User.Read','Files.ReadWrite.All'];
 /* ================================================ */
+const REDIR=location.origin+location.pathname.replace(/index\.html$/,'');
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -376,12 +377,12 @@ async function boot(){
   if(!CLIENT_ID){mode='demo';loadLocal();ungate();status('Modo de demonstração: os dados ficam só neste navegador. Falta configurar o login Microsoft.');render();return}
   if(!window.msal){gate('Não foi possível carregar o login da Microsoft','Verifique a internet e recarregue a página.','<button class="pri" data-act="retry">Recarregar</button>');return}
   try{
-    app=new msal.PublicClientApplication({auth:{clientId:CLIENT_ID,authority:'https://login.microsoftonline.com/consumers',redirectUri:location.origin+location.pathname.replace(/index\.html$/,'')},cache:{cacheLocation:'localStorage'}});
+    app=new msal.PublicClientApplication({auth:{clientId:CLIENT_ID,authority:'https://login.microsoftonline.com/consumers',redirectUri:REDIR},cache:{cacheLocation:'localStorage'}});
     await app.initialize();
     const r=await app.handleRedirectPromise();
     account=(r&&r.account)||app.getAllAccounts()[0]||null;
   }catch(e){gate('Erro no login',String(e&&e.message||e),'<button class="pri" data-act="login">Entrar com a conta Microsoft</button>');return}
-  if(!account){gate('Entre para abrir os dados da família','Use sua conta Microsoft (Hotmail, Outlook ou Live). Os dados ficam no arquivo dados.json da pasta da família no OneDrive.','<button class="pri" data-act="login">Entrar com a conta Microsoft</button>');return}
+  if(!account){gate('Entre para abrir os dados da família','Use sua conta Microsoft (Hotmail, Outlook ou Live). Os dados ficam no arquivo dados.json da pasta da família no OneDrive.','<button class="pri" data-act="login">Entrar com a conta Microsoft</button>'+(location.protocol==='file:'?'<p class="ex" style="color:var(--bad)">Esta página foi aberta direto do computador. O login só funciona pelo endereço do GitHub Pages.</p>':'')+'<p class="ex">Endereço cadastrado no Azure (Autenticação, Aplicativo de página única) precisa ser exatamente: <b>'+esc(REDIR)+'</b></p>');return}
   app.setActiveAccount(account);
   connect();
 }
