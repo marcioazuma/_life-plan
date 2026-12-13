@@ -217,7 +217,7 @@ dialog .acts .dang{margin-inline-end:auto}
 <div id="gate"><div class="wrap"><div class="gcard" id="gcard"><h2>Carregando…</h2></div></div></div>
 
 <nav><div class="wrap" id="tabs">
-  <a href="#inicio">Início</a><a href="#compras">Compras</a><a href="#financas">Finanças</a><a href="#vitor">Vítor</a><a href="#viagens">Viagens</a><a href="#cursos">Cursos</a><a href="#veiculos">Veículos</a><a href="#imoveis">Imóveis</a><a href="#familia">Família</a>
+  <a href="#inicio">Início</a><a href="#familia">Família</a><a href="#vitor">Vítor</a><a href="#compras">Compras</a><a href="#imoveis">Imóveis</a><a href="#cursos">Cursos</a><a href="#viagens">Viagens</a><a href="#veiculos">Veículos</a><a href="#financas">Finanças</a>
 </div></nav>
 <main class="wrap">
   <p id="st" role="status"><span id="st-t">Carregando…</span><button id="sair" data-act="logout" hidden>Sair</button></p>
@@ -389,7 +389,7 @@ const CC=['Hortifrúti','Açougue e frios','Padaria','Mercearia','Laticínios','
 const CF=['Moradia','Mercado','Transporte','Saúde','Educação','Lazer','Contas da casa','Salário','Outros'];
 const REP={'':'Não repete',diaria:'Todo dia',semanal:'Toda semana',mensal:'Todo mês'};
 const COLS=['membros','eventos','tarefas','compras','financas','recados','subs','notas','log'];
-const NB={compras:'Compras',financas:'Finanças',vitor:'Vítor',viagens:'Viagens',cursos:'Cursos',veiculos:'Veículos',imoveis:'Imóveis',familia:'Família'};
+const NB={familia:'Família',vitor:'Vítor',compras:'Compras',imoveis:'Imóveis',cursos:'Cursos',viagens:'Viagens',veiculos:'Veículos',financas:'Finanças'};
 const SUBS_INICIAIS=[['vitor','Provas'],['vitor','Trabalhos'],['vitor','Festas de aniversário'],['vitor','Eventos'],
   ['imoveis','LIBERTY TOWERS 801'],['imoveis','KENSINGTON 402'],['imoveis','KENSINGTON 904'],['imoveis','ARBO 604'],['imoveis','BOTANICO 704'],['imoveis','BOTÂNICA']]
   .map(([sec,nome],i)=>({id:'ini-'+sec+'-'+i,sec,nome,ordem:i}));
