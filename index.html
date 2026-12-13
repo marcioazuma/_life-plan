@@ -32,6 +32,17 @@ button.dang{color:var(--bad)}
 .top{background:var(--sun);color:#fff;padding-block:clamp(22px,3.5vw,44px) clamp(20px,3vw,36px)}
 .hd{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between}
 .hd p{margin:6px 0 0;font-size:18px;font-weight:600}
+.ttl{display:flex;align-items:center;gap:14px}
+#sino{position:relative;flex:none;width:48px;height:48px;border-radius:50%;padding:0;border:0;background:var(--sun2);color:#fff;display:grid;place-items:center}
+#sino svg{width:24px;height:24px}
+#sino:focus-visible{outline-color:#fff}
+#sino-n{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#ff5a5a;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--sun)}
+#sino-n[hidden]{display:none}
+#ntf{width:min(620px,calc(100vw - 32px))}
+#ntf-b{max-height:62vh;overflow:auto}
+.lg p{margin:0}
+.lg.nv{background:var(--tint);border-radius:10px;padding-inline:8px}
+.av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:600 16px Fredoka,sans-serif}
 .hd p::first-letter{text-transform:uppercase}
 .eu{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;font-weight:700;font-size:15px}
 .eu select{width:auto;background:var(--sun2);color:#fff;border-color:rgba(255,255,255,.45);font-weight:700}
@@ -185,7 +196,7 @@ dialog .acts .dang{margin-inline-end:auto}
 <header class="top">
   <div class="wrap">
     <div class="hd">
-      <div><h1>Life Plan &amp; Routine</h1><p id="hoje"></p><label class="eu" for="eu">Quem está usando<select id="eu"></select></label></div>
+      <div><div class="ttl"><h1>Life Plan &amp; Routine</h1><button type="button" id="sino" data-act="sino" aria-label="Alterações recentes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="sino-n" hidden></span></button></div><p id="hoje"></p><label class="eu" for="eu">Quem está usando<select id="eu"></select></label></div>
       <div class="stats" id="stats"></div>
     </div>
     <div class="fxbar">
@@ -338,6 +349,7 @@ dialog .acts .dang{margin-inline-end:auto}
 </main>
 
 <dialog id="dlg"><form id="dlg-f" novalidate></form></dialog>
+<dialog id="ntf" aria-labelledby="ntf-t"><div class="detw"><h2 id="ntf-t">Alterações recentes</h2><div id="ntf-b"></div><div class="acts"><button type="button" class="pri" data-act="ntf-close">Fechar</button></div></div></dialog>
 <dialog id="det" aria-labelledby="det-t"><div class="detw"><h2 id="det-t"></h2><div id="det-s" class="sum"></div><div id="det-b"></div><div class="acts"><button type="button" id="det-go" data-act="det-go"></button><button type="button" class="pri" data-act="det-close">Fechar</button></div></div></dialog>
 <div id="toast" role="status" aria-live="polite"><span id="toast-t"></span><button id="toast-b" type="button">Desfazer</button></div>
 
@@ -371,7 +383,7 @@ const CORES=['#e8553d','#2448e8','#1c9a5b','#b23fc4','#e0901a','#178aa8','#d63a7
 const CC=['Hortifrúti','Açougue e frios','Padaria','Mercearia','Laticínios','Bebidas','Limpeza','Higiene','Farmácia','Outros'];
 const CF=['Moradia','Mercado','Transporte','Saúde','Educação','Lazer','Contas da casa','Salário','Outros'];
 const REP={'':'Não repete',diaria:'Todo dia',semanal:'Toda semana',mensal:'Todo mês'};
-const COLS=['membros','eventos','tarefas','compras','financas','recados','subs','notas'];
+const COLS=['membros','eventos','tarefas','compras','financas','recados','subs','notas','log'];
 const NB={agenda:'Agenda',tarefas:'Tarefas',compras:'Compras',financas:'Finanças',vitor:'Vítor',viagens:'Viagens',cursos:'Cursos',veiculos:'Veículos',imoveis:'Imóveis',familia:'Família'};
 const SUBS_INICIAIS=[['vitor','Provas'],['vitor','Trabalhos'],['vitor','Festas de aniversário'],['vitor','Eventos'],
   ['imoveis','LIBERTY TOWERS 801'],['imoveis','KENSINGTON 402'],['imoveis','KENSINGTON 904'],['imoveis','ARBO 604'],['imoveis','BOTANICO 704'],['imoveis','BOTÂNICA']]
@@ -487,15 +499,36 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const loadLocal=()=>{let j={};try{j=JSON.parse(localStorage.getItem('pf-dados')||'{}')}catch(e){}base(j)};
 const saveLocal=()=>{try{localStorage.setItem('pf-dados',JSON.stringify(snap()))}catch(e){}};
 function change(fn){fn(S);render();if(mode==='demo'){saveLocal();return}pend.push(fn);flush()}
-function put(col,id,data){
+/* histórico de alterações (sino) */
+const COLN={eventos:'o evento',tarefas:'a tarefa',compras:'o item',lote:'os itens',financas:'o lançamento',membros:'a pessoa',recados:'um recado',subs:'a subseção',notas:'a anotação'};
+const cut=(v,n=48)=>{v=String(v??'').replace(/\s+/g,' ').trim();return v.length>n?v.slice(0,n-1)+'…':v};
+const alvoDe=(col,x)=>col==='recados'?cut(x.texto):cut(x.titulo||x.item||x.desc||x.nome||'');
+const ondeDe=(col,x)=>col==='notas'||col==='subs'?(NB[x.sec]||'')+(col==='notas'&&subNome(x.sub)?' › '+subNome(x.sub):''):'';
+function fmtV(f,v){const ty=f[2];if(v===''||v==null||v===false)return'vazio';if(ty==='date')return fmtD(v);if(ty==='member')return(mem(v)||{}).nome||'ninguém';if(ty==='sub')return subNome(v)||'?';if(ty==='money')return brl.format(+v||0);if(ty==='select'){const o=(f[4]||[]).find(o=>o[0]===String(v));return o?o[1]:String(v)}if(ty==='color')return'nova cor';return cut(v,30)}
+function diffDe(col,o,n){
+  if(col==='tarefas'&&n.ultima&&n.ultima!==o.ultima&&n.prazo!==o.prazo)return{acao:'concluiu',det:'próxima vez: '+fmtD(n.prazo)};
+  if(col==='tarefas'&&!!o.feita!==!!n.feita)return{acao:n.feita?'concluiu':'reabriu',det:''};
+  if(col==='compras'&&!!o.comprado!==!!n.comprado)return{acao:n.comprado?'marcou como comprado':'desmarcou',det:''};
+  const ch=(F[col]?F[col].f:[]).filter(f=>String(o[f[0]]??'')!==String(n[f[0]]??''));
+  return{acao:'alterou',det:ch.slice(0,3).map(f=>f[1].replace(/ \(.*\)/,'')+': '+fmtV(f,o[f[0]])+' → '+fmtV(f,n[f[0]])).join(' · ')+(ch.length>3?` · e mais ${ch.length-3}`:'')};
+}
+function quemAgora(){const eu=$('#eu').value,m=mem(eu);return{por:eu||'',nome:m?m.nome:(account&&account.name?String(account.name).split(' ')[0]:'')}}
+const novoLog=(acao,col,x,det,alvoId)=>({id:uid(),em:Date.now(),...quemAgora(),acao,col,alvo:alvoDe(col,x),onde:ondeDe(col,x),det:det||'',alvoId:alvoId||''});
+const pushLog=(s,e)=>{if(!Array.isArray(s.log))s.log=[];s.log.push(e);if(s.log.length>300)s.log=s.log.slice(-300)};
+function put(col,id,data,opt){
   const body={...data};delete body.id;
   const eu=$('#eu').value;if(eu)body.por=eu;else delete body.por;body.porEm=Date.now();
-  change(s=>{const a=s[col],i=a.findIndex(x=>x.id===id),r={...body,id};i<0?a.push(r):a[i]=r});
+  const old=S[col].find(x=>x.id===id);let e=null;
+  if(opt&&opt.acao)e=novoLog(opt.acao,col,body,'',id);
+  else if(!old)e=novoLog(col==='recados'?'escreveu':'incluiu',col,body,'',id);
+  else{const d=diffDe(col,old,body);if(d.acao!=='alterou'||d.det)e=novoLog(d.acao,col,body,d.det,id)}
+  change(s=>{const a=s[col],i=a.findIndex(x=>x.id===id),r={...body,id};i<0?a.push(r):a[i]=r;if(e)pushLog(s,e)});
 }
-function del(col,id,silent){
+function del(col,id,silent,semLog){
   const it=S[col].find(x=>x.id===id);if(!it)return;
   const extra=col==='subs'?S.notas.filter(n=>n.sub===id):[];
-  change(s=>{s[col]=s[col].filter(x=>x.id!==id);if(col==='subs')s.notas=s.notas.filter(n=>n.sub!==id)});
+  const e=semLog?null:novoLog('apagou',col,it,extra.length?`e ${extra.length} anotaç${extra.length>1?'ões':'ão'}`:'',id);
+  change(s=>{s[col]=s[col].filter(x=>x.id!==id);if(col==='subs')s.notas=s.notas.filter(n=>n.sub!==id);if(e)pushLog(s,e)});
   if(!silent){lastDel=[{col,it},...extra.map(n=>({col:'notas',it:n}))];toast(extra.length?`Subseção e ${extra.length} anotaç${extra.length>1?'ões':'ão'} apagadas.`:'Item apagado.',true)}
 }
 
@@ -664,8 +697,23 @@ function rDet(){
   const bd=$('#det-b'),st=bd.scrollTop;bd.innerHTML=b;bd.scrollTop=st;
   $('#det-go').textContent=DETT[detK][1];
 }
+/* ================= sino de alterações ================= */
+let vistoAbrir=0;
+const visto=()=>{try{return +localStorage.getItem('pf-visto')||0}catch(e){return 0}};
+const naoLidas=()=>{const v=visto(),eu=$('#eu').value;return(S.log||[]).filter(e=>e&&e.em>v&&(!eu||e.por!==eu))};
+function rSino(){const n=naoLidas().length,b=$('#sino-n');b.hidden=!n;b.textContent=n>99?'99+':String(n);$('#sino').setAttribute('aria-label',n?`Alterações recentes: ${n} nova${n>1?'s':''}`:'Alterações recentes');if($('#ntf').open)rNtf()}
+function rNtf(){
+  const eu=$('#eu').value,l=[...(S.log||[])].filter(e=>e&&e.em).sort((a,b)=>b.em-a.em).slice(0,80);
+  if(!l.length){$('#ntf-b').innerHTML='<p class="ex">Nenhuma alteração registrada ainda. A partir de agora, tudo o que for incluído, alterado ou apagado aparece aqui, com quem fez.</p>';return}
+  let h='',dia='';
+  for(const e of l){const ds=iso(new Date(e.em));
+    if(ds!==dia){if(dia)h+='</ul>';dia=ds;h+=`<div class="grp"><span>${esc(relD(ds))}</span></div><ul class="list">`}
+    const nv=e.em>vistoAbrir&&(!eu||e.por!==eu),col=COLN[e.col]?e.col:'',abre=col&&S[col]&&e.alvoId&&S[col].some(x=>x.id===e.alvoId);
+    h+=`<li class="row lg${nv?' nv':''}"><span class="av" style="--c:${cor(e.por)}">${esc(String(e.nome||'?').charAt(0).toUpperCase())}</span><div class="tx"><p><b>${esc(e.nome||'Alguém')}</b> ${esc(e.acao)} ${esc(COLN[col]||'')}${e.alvo?` “${esc(e.alvo)}”`:''}${e.onde?` em ${esc(e.onde)}`:''}</p><small>${esc(hm(e.em))}${e.det?' · '+esc(e.det):''}</small></div>${abre?`<button class="ghost edit" data-act="edit" data-col="${col}" data-id="${esc(e.alvoId)}">Abrir</button>`:''}</li>`}
+  $('#ntf-b').innerHTML=h+'</ul>';
+}
 let rq=0;
-function render(){if(rq)return;rq=setTimeout(()=>{rq=0;fillMembers();rTop();rInicio();rAgenda();rTarefas();rCompras();rFin();rFam();Object.keys(NB).forEach(rNb);rDet()},0)}
+function render(){if(rq)return;rq=setTimeout(()=>{rq=0;fillMembers();rTop();rInicio();rAgenda();rTarefas();rCompras();rFin();rFam();Object.keys(NB).forEach(rNb);rDet();rSino()},0)}
 
 /* ================= formulário ================= */
 let cur=null;
@@ -706,7 +754,7 @@ function toggleTask(id){
 }
 function act(el){
   const a=el.dataset.act,col=el.dataset.col,id=el.dataset.id;
-  if((a==='edit'||a==='new')&&$('#det').open)$('#det').close();
+  if(a==='edit'||a==='new'){if($('#det').open)$('#det').close();if($('#ntf').open)$('#ntf').close()}
   if(a==='new')openForm(col,null,el.dataset.date?{data:el.dataset.date}:{});
   else if(a==='edit')openForm(col,id);
   else if(a==='tgl-t')toggleTask(id);
@@ -714,6 +762,8 @@ function act(el){
   else if(a==='del')del(col,id);
   else if(a==='det'){detK=el.dataset.k;rDet();$('#det').showModal()}
   else if(a==='det-close')$('#det').close();
+  else if(a==='sino'){vistoAbrir=visto();rNtf();$('#ntf').showModal();try{localStorage.setItem('pf-visto',String(Math.max(Date.now(),...(S.log||[]).map(e=>+e.em||0))))}catch(x){}rSino()}
+  else if(a==='ntf-close')$('#ntf').close();
   else if(a==='det-go'){const h=DETT[detK][0];$('#det').close();location.hash=h}
   else if(a==='vis'){topV=el.dataset.v;try{localStorage.setItem('pf-vis',topV)}catch(x){}rFaixa()}
   else if(a==='fx'){const n=+el.dataset.n;topD=!n?today():topV==='dia'?addDays(topD,n):topV==='semana'?addDays(topD,7*n):addMonths(topD.slice(0,7)+'-01',n);rFaixa()}
@@ -726,7 +776,7 @@ function act(el){
   else if(a==='cal'){const n=+el.dataset.n;calM=n?addMonths(calM,n):today().slice(0,7)+'-01';rAgenda()}
   else if(a==='fin'){const n=+el.dataset.n;finM=n?addMonths(finM+'-01',n).slice(0,7):today().slice(0,7);rFin()}
   else if(a==='limpar'){const g2=S.compras.filter(c=>c.comprado);if(!g2.length){toast('Nenhum item marcado como comprado.');return}
-    g2.forEach(c=>del('compras',c.id,true));lastDel=g2.map(it=>({col:'compras',it}));toast(g2.length+(g2.length>1?' itens tirados da lista.':' item tirado da lista.'),true)}
+    g2.forEach(c=>del('compras',c.id,true,true));{const e=novoLog('tirou da lista','lote',{item:g2.map(c=>c.item).join(', ')},g2.length+(g2.length>1?' itens comprados':' item comprado'));change(s=>pushLog(s,e))}lastDel=g2.map(it=>({col:'compras',it}));toast(g2.length+(g2.length>1?' itens tirados da lista.':' item tirado da lista.'),true)}
   else if(a==='login')app&&app.loginRedirect({scopes:SCOPES});
   else if(a==='logout'){try{localStorage.removeItem('pf-pasta')}catch(e){}app&&app.logoutRedirect({account})}
   else if(a==='retry')location.reload();
@@ -746,11 +796,11 @@ $('#qc-f').addEventListener('submit',e=>{e.preventDefault();const t=$('#qc-item'
 $('#mr-f').addEventListener('submit',e=>{e.preventDefault();const t=$('#mr-t').value.trim();if(!t){$('#mr-t').focus();return}
   put('recados',uid(),{texto:t,quem:$('#mr-q').value,em:Date.now()});$('#mr-t').value=''});
 ['#tf-quem','#tf-st'].forEach(s=>$(s).addEventListener('change',rTarefas));
-$('#eu').addEventListener('change',e=>{try{localStorage.setItem('pf-eu',e.target.value)}catch(x){}$('#mr-q').value=e.target.value;toast(e.target.value?'Olá, '+(mem(e.target.value)||{}).nome+'! O que você criar ou alterar fica no seu nome.':'Nenhuma pessoa escolhida.')});
+$('#eu').addEventListener('change',e=>{try{localStorage.setItem('pf-eu',e.target.value)}catch(x){}$('#mr-q').value=e.target.value;render();toast(e.target.value?'Olá, '+(mem(e.target.value)||{}).nome+'! O que você criar ou alterar fica no seu nome.':'Nenhuma pessoa escolhida.')});
 
 let tt=0;
 function toast(t,undo){$('#toast-t').textContent=t;$('#toast-b').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),6000)}
-$('#toast-b').addEventListener('click',()=>{const l=lastDel;lastDel=null;$('#toast').classList.remove('on');if(l)l.forEach(({col,it})=>put(col,it.id,it))});
+$('#toast-b').addEventListener('click',()=>{const l=lastDel;lastDel=null;$('#toast').classList.remove('on');if(l)l.forEach(({col,it})=>put(col,it.id,it,{acao:'restaurou'}))});
 
 /* ================= navegação ================= */
 const VIEWS=['inicio','agenda','tarefas','compras','financas','vitor','viagens','cursos','veiculos','imoveis','familia'];
