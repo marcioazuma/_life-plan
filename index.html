@@ -187,6 +187,7 @@ dialog .acts .dang{margin-inline-end:auto}
 .subh{margin:22px 0 4px}
 .subh .ctl{display:flex;flex-wrap:wrap;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.dop{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:-4px 0 16px}.dop button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px}.dop small{color:var(--mut);font-weight:500}
 .dadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 14px}.dadd .sp{flex:1}.dadd b{color:var(--mut);font-size:14px}
 .nbk{margin-top:18px}.nbk h4{margin:0 0 4px;font-size:15px;color:var(--mut);display:flex;gap:8px;align-items:center}.nbk h4 small{font-weight:700}
 .row.past{opacity:.6}
@@ -680,7 +681,7 @@ function rFaixa(){
   $('#fx-t').textContent=lb;w.innerHTML=h;
 }
 /* ================= detalhe dos quadros do topo ================= */
-let detK=null,detDia=today();
+let detK=null,detDia=today(),diaAdd=false;
 const DETT={ev:['#agenda','Ver na Agenda'],tf:['#tarefas','Ver em Tarefas'],cp:['#compras','Ver em Compras']};
 const pl=(n,s,p)=>n+' '+(n===1?s:p);
 const grp=(nome,l,row)=>l.length?`<div class="grp"><span>${esc(nome)}</span><span>${l.length}</span></div><ul class="list">${l.map(row).join('')}</ul>`:'';
@@ -706,7 +707,7 @@ function rDet(){
     ti=(ds===t?'Hoje, ':'')+dd.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});ti=ti.charAt(0).toUpperCase()+ti.slice(1);
     su=[...(f?[{t:f}]:[]),{t:pl(ev.length,'evento','eventos')},{t:pl(tf.length,'tarefa','tarefas')},{t:pl(nt.length,'anotação','anotações')}];
     const ntRow=n=>`<li class="row"><div class="tx"><b>${esc(n.titulo)}</b><small>${esc(secLbl(n))}${n.hora?' · '+esc(n.hora):''}</small>${n.texto?`<p class="nt">${esc(n.texto)}</p>`:''}${who(n.quem)}</div><button class="ghost edit" data-act="edit" data-col="notas" data-id="${esc(n.id)}">Editar</button></li>`;
-    b=`<div class="dadd"><button data-act="dia-n" data-n="-1" aria-label="Dia anterior">‹</button><button data-act="dia-n" data-n="1" aria-label="Próximo dia">›</button><span class="sp"></span><b>Adicionar</b><button class="pri" data-act="new" data-col="eventos" data-date="${ds}">Evento</button><button class="pri" data-act="new" data-col="tarefas" data-date="${ds}">Tarefa</button>${S.subs.length?`<button class="pri" data-act="new" data-col="notas" data-date="${ds}">Anotação</button>`:''}</div>`+
+    b=`<div class="dadd"><button data-act="dia-n" data-n="-1" aria-label="Dia anterior">‹</button><button data-act="dia-n" data-n="1" aria-label="Próximo dia">›</button><span class="sp"></span><button class="pri" data-act="dia-add" aria-expanded="${diaAdd}" aria-controls="dia-op">${diaAdd?'Fechar opções':'+ Adicionar'}</button></div>${diaAdd?`<div class="dop" id="dia-op" role="group" aria-label="O que adicionar"><button data-act="new" data-col="eventos" data-date="${ds}"><b>Evento</b><small>compromisso com data e hora</small></button><button data-act="new" data-col="tarefas" data-date="${ds}"><b>Tarefa</b><small>algo a fazer até este dia</small></button>${S.subs.length?`<button data-act="new" data-col="notas" data-date="${ds}"><b>Anotação</b><small>registro numa seção</small></button>`:''}</div>`:''}`+
       (ev.length||tf.length||nt.length?grp('Eventos',ev,evRow)+grp('Tarefas',tf,tfRow)+grp('Anotações',nt,ntRow):'<p class="ex">Nada marcado para este dia. Use os botões acima para incluir.</p>');
   }else{
     const a=S.compras.filter(x=>!x.comprado),by={};a.forEach(c=>{const k=CC.includes(c.cat)?c.cat:'Outros';(by[k]=by[k]||[]).push(c)});
@@ -801,7 +802,7 @@ function toggleTask(id){
 }
 function act(el){
   const a=el.dataset.act,col=el.dataset.col,id=el.dataset.id;
-  let voltaDia=null;if((a==='edit'||a==='new')&&detK==='dia'&&$('#det').open)voltaDia=detDia;
+  let voltaDia=null;if((a==='edit'||a==='new')&&detK==='dia'&&$('#det').open)voltaDia=detDia;if(a==='new')diaAdd=false;
   if(a==='edit'||a==='new'){if($('#det').open)$('#det').close();if($('#ntf').open)$('#ntf').close()}
   if(a==='new')openForm(col,null,{...(el.dataset.date?{[col==='tarefas'?'prazo':'data']:el.dataset.date}:{}),...(el.dataset.sec?{sec:el.dataset.sec,sub:el.dataset.sub||''}:{})});
   else if(a==='edit')openForm(col,id);
@@ -810,8 +811,9 @@ function act(el){
   else if(a==='tgl-c'){const c=S.compras.find(x=>x.id===id);c&&put('compras',id,{...c,comprado:!c.comprado})}
   else if(a==='del')del(col,id);
   else if(a==='det'){detK=el.dataset.k;rDet();$('#det').showModal()}
-  else if(a==='dia'){detK='dia';detDia=el.dataset.date;rDet();if(!$('#det').open)$('#det').showModal()}
-  else if(a==='dia-n'){detDia=addDays(detDia,+el.dataset.n);rDet()}
+  else if(a==='dia-add'){diaAdd=!diaAdd;rDet();const f=$('#dia-op button');if(f)f.focus()}
+  else if(a==='dia'){detK='dia';detDia=el.dataset.date;diaAdd=false;rDet();if(!$('#det').open)$('#det').showModal()}
+  else if(a==='dia-n'){detDia=addDays(detDia,+el.dataset.n);diaAdd=false;rDet()}
   else if(a==='det-close')$('#det').close();
   else if(a==='sino'){vistoAbrir=visto();rNtf();$('#ntf').showModal();try{localStorage.setItem('pf-visto',String(Math.max(Date.now(),...(S.log||[]).map(e=>+e.em||0))))}catch(x){}rSino()}
   else if(a==='ntf-close')$('#ntf').close();
