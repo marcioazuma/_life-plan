@@ -59,6 +59,8 @@ button.stat:focus-visible{outline-color:#fff}
 .seg{display:inline-flex;background:var(--sun2);border-radius:12px;padding:3px;gap:2px}
 .seg button,.fxnav button{background:transparent;border-color:transparent;color:#fff;min-height:40px}
 .seg button[aria-pressed=true]{background:#fff;color:#0f2f6b}
+.fhd{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;margin-bottom:6px}.fhd h2{margin:0}
+.seg.tipo{background:var(--tint)}.seg.tipo button{color:var(--ink);min-height:38px;padding-inline:12px}.seg.tipo button[aria-pressed=true]{background:var(--sun);color:#fff}
 .fxnav{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .fxnav button{background:var(--sun2)}
 .fxnav b{font-size:17px;margin-inline-start:6px}
@@ -351,7 +353,7 @@ dialog .acts .dang{margin-inline-end:auto}
 
 <dialog id="dlg"><form id="dlg-f" novalidate></form></dialog>
 <dialog id="ntf" aria-labelledby="ntf-t"><div class="detw"><h2 id="ntf-t">Alterações recentes</h2><div id="ntf-b"></div><div class="acts"><button type="button" class="pri" data-act="ntf-close">Fechar</button></div></div></dialog>
-<dialog id="det" aria-labelledby="det-t"><div class="detw"><h2 id="det-t"></h2><div id="det-s" class="sum"></div><div id="det-b"></div><div class="acts"><button type="button" id="det-go" data-act="det-go"></button><button type="button" class="pri" data-act="det-close">Fechar</button></div></div></dialog>
+<dialog id="det" aria-labelledby="det-t"><div class="detw"><h2 id="det-t"></h2><div id="det-s" class="sum"></div><div id="det-b"></div><div class="acts"><button type="button" class="pri" id="det-new" data-act="new"></button><button type="button" id="det-go" data-act="det-go"></button><button type="button" class="pri" data-act="det-close">Fechar</button></div></div></dialog>
 <div id="toast" role="status" aria-live="polite"><span id="toast-t"></span><button id="toast-b" type="button">Desfazer</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.28.1/lib/msal-browser.min.js"></script>
@@ -392,7 +394,7 @@ const SUBS_INICIAIS=[['vitor','Provas'],['vitor','Trabalhos'],['vitor','Festas d
 const MEMBROS_INICIAIS=[{id:'marcio',nome:'Márcio',cor:'#1659d6'},{id:'carine',nome:'Carine',cor:'#d63a7a'}];
 const F={
   eventos:{t:'evento',f:[['titulo','Título','text',1],['data','Data','date',1,'',1],['hora','Hora','time',0,'',1],['quem','Quem','member'],['local','Local','text'],['nota','Observação','textarea']]},
-  tarefas:{t:'tarefa',g:'a',f:[['titulo','Tarefa','text',1],['quem','Responsável','member'],['prazo','Prazo','date',0,'',1],['rep','Repetir','select',0,Object.entries(REP),1]]},
+  tarefas:{t:'tarefa',g:'a',f:[['titulo','Tarefa','text',1],['quem','Responsável','member'],['prazo','Prazo','date',0,'',1],['rep','Repetir','select',0,Object.entries(REP),1],['nota','Observação','textarea']]},
   compras:{t:'item',f:[['item','Item','text',1],['cat','Seção','select',0,CC.map(c=>[c,c])]]},
   financas:{t:'lançamento',f:[['desc','Descrição','text',1],['valor','Valor (R$)','money',1,'',1],['tipo','Tipo','select',0,[['saida','Despesa'],['entrada','Receita']],1],['cat','Categoria','select',0,CF.map(c=>[c,c]),1],['data','Data','date',1,'',1],['quem','Quem','member',0,'',1]]},
   membros:{t:'pessoa',g:'a',f:[['nome','Nome','text',1],['cor','Cor','color']]},
@@ -520,7 +522,7 @@ function put(col,id,data,opt){
   const body={...data};delete body.id;
   const eu=$('#eu').value;if(eu)body.por=eu;else delete body.por;body.porEm=Date.now();
   const old=S[col].find(x=>x.id===id);let e=null;
-  if(opt&&opt.acao)e=novoLog(opt.acao,col,body,'',id);
+  if(opt&&opt.acao)e=novoLog(opt.acao,col,body,opt.det||'',id);
   else if(!old)e=novoLog(col==='recados'?'escreveu':'incluiu',col,body,'',id);
   else{const d=diffDe(col,old,body);if(d.acao!=='alterou'||d.det)e=novoLog(d.acao,col,body,d.det,id)}
   change(s=>{const a=s[col],i=a.findIndex(x=>x.id===id),r={...body,id};i<0?a.push(r):a[i]=r;if(e)pushLog(s,e)});
@@ -708,6 +710,7 @@ function rDet(){
   $('#det-s').innerHTML=su.map(x=>`<span class="${x.c||''}">${esc(x.t)}</span>`).join('');
   const bd=$('#det-b'),st=bd.scrollTop;bd.innerHTML=b;bd.scrollTop=st;
   $('#det-go').textContent=DETT[detK][1];
+  {const nw={ev:['eventos','Novo evento'],tf:['tarefas','Nova tarefa'],cp:['compras','Novo item']}[detK],bn=$('#det-new');bn.dataset.col=nw[0];bn.textContent=nw[1]}
 }
 /* ================= sino de alterações ================= */
 let vistoAbrir=0;
@@ -723,6 +726,22 @@ function rNtf(){
     const nv=e.em>vistoAbrir&&(!eu||e.por!==eu),col=COLN[e.col]?e.col:'',abre=col&&S[col]&&e.alvoId&&S[col].some(x=>x.id===e.alvoId);
     h+=`<li class="row lg${nv?' nv':''}"><span class="av" style="--c:${cor(e.por)}">${esc(String(e.nome||'?').charAt(0).toUpperCase())}</span><div class="tx"><p><b>${esc(e.nome||'Alguém')}</b> ${esc(e.acao)} ${esc(COLN[col]||'')}${e.alvo?` “${esc(e.alvo)}”`:''}${e.onde?` em ${esc(e.onde)}`:''}</p><small>${esc(hm(e.em))}${e.det?' · '+esc(e.det):''}</small></div>${abre?`<button class="ghost edit" data-act="edit" data-col="${col}" data-id="${esc(e.alvoId)}">Abrir</button>`:''}</li>`}
   $('#ntf-b').innerHTML=h+'</ul>';
+}
+/* trocar o tipo no formulário: anotação, tarefa ou evento */
+function trocaTipo(to){
+  if(!cur||cur.col===to)return;
+  const vals={};F[cur.col].f.forEach(([k])=>{const x=$('#f-'+k);if(x)vals[k]=x.value.trim()});
+  const base=cur.from||(cur.orig&&cur.orig.id?{col:cur.col,id:cur.id}:null);
+  const src={...cur.orig,...(cur.carry||{}),...cur.pre,...vals},dt=src.data||src.prazo||'',tx=src.texto||src.nota||'';
+  const sec=src.sec||'',sub=src.sub||'';
+  const m={titulo:src.titulo||'',quem:src.quem||''};
+  if(sec){m.sec=sec;m.sub=sub}
+  if(to==='eventos')Object.assign(m,{data:dt||today(),hora:src.hora||'',local:src.local||'',nota:tx});
+  else if(to==='tarefas')Object.assign(m,{prazo:dt,rep:src.rep||'',nota:tx});
+  else Object.assign(m,{sub:sub||(S.subs.find(x=>x.sec===sec)||{}).id||'',data:dt,hora:src.hora||'',texto:tx});
+  if(base&&base.col===to){openForm(to,base.id);Object.entries(m).forEach(([k,v])=>{const x=$('#f-'+k);if(x)x.value=v});cur.carry=src;return}
+  openForm(to,null,m);cur.carry=src;
+  if(base){cur.from=base;cur.id=base.id;$('#dlg-f h2').textContent='Transformar em '+F[to].t}
 }
 let rq=0;
 function render(){if(rq)return;rq=setTimeout(()=>{rq=0;fillMembers();rTop();rInicio();rAgenda();rTarefas();rCompras();rFin();rFam();Object.keys(NB).forEach(rNb);rDet();rSino()},0)}
@@ -746,8 +765,10 @@ function openForm(col,id,preset){
   const f=sc.f,out=[];
   for(let i=0;i<f.length;i++){if(f[i][5]&&f[i+1]&&f[i+1][5]){out.push(`<div class="pair">${fld(f[i])}${fld(f[i+1])}</div>`);i++}else out.push(fld(f[i]))}
   const lcF=(col==='eventos'||col==='tarefas')&&secLbl(v)?`<p class="ex" style="margin-top:-6px">Em ${esc(secLbl(v))}</p>`:'';
-  $('#dlg-f').innerHTML=`<h2>${it?'Editar':(sc.g==='a'?'Nova':'Novo')} ${sc.t}</h2>${lcF}${out.join('')}${col==='subs'&&it&&S.notas.some(n=>n.sub===it.id)?`<p class="ex">Apagar esta subseção também apaga as ${S.notas.filter(n=>n.sub===it.id).length} anotações dela.</p>`:''}${it&&it.porEm?`<p class="ex">Última alteração${mem(it.por)?' por '+esc(mem(it.por).nome):''} em ${esc(new Date(it.porEm).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}<p class="ex" id="f-err" style="color:var(--bad);display:none">Preencha os campos obrigatórios.</p><div class="acts">${it?'<button type="button" class="dang" data-act="f-del">Apagar</button>':''}<button type="button" data-act="f-close">Cancelar</button><button class="pri">Salvar</button></div>`;
-  $('#dlg').showModal();setTimeout(()=>{const x=$('#dlg-f input,#dlg-f textarea');x&&x.focus()},30);
+  const TP=[['notas','Anotação'],['tarefas','Tarefa'],['eventos','Evento']],tpOk=TP.some(x=>x[0]===col);
+  const tpH=tpOk?`<div class="seg tipo" role="group" aria-label="Tipo">${TP.filter(([c])=>c!=='notas'||v.sec).map(([c,l])=>`<button type="button" data-act="f-tipo" data-col="${c}" aria-pressed="${c===col}">${l}</button>`).join('')}</div>`:'';
+  $('#dlg-f').innerHTML=`<div class="fhd"><h2>${it?'Editar':(sc.g==='a'?'Nova':'Novo')} ${sc.t}</h2>${tpH}</div>${lcF}${out.join('')}${col==='subs'&&it&&S.notas.some(n=>n.sub===it.id)?`<p class="ex">Apagar esta subseção também apaga as ${S.notas.filter(n=>n.sub===it.id).length} anotações dela.</p>`:''}${it&&it.porEm?`<p class="ex">Última alteração${mem(it.por)?' por '+esc(mem(it.por).nome):''} em ${esc(new Date(it.porEm).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}<p class="ex" id="f-err" style="color:var(--bad);display:none">Preencha os campos obrigatórios.</p><div class="acts">${it?'<button type="button" class="dang" data-act="f-del">Apagar</button>':''}<button type="button" data-act="f-close">Cancelar</button><button class="pri">Salvar</button></div>`;
+  if(!$('#dlg').open)$('#dlg').showModal();setTimeout(()=>{const x=$('#dlg-f input,#dlg-f textarea');x&&x.focus()},30);
 }
 $('#dlg-f').addEventListener('submit',e=>{
   e.preventDefault();if(!cur)return;
@@ -755,7 +776,9 @@ $('#dlg-f').addEventListener('submit',e=>{
   sc.f.forEach(([k,,ty,req])=>{let x=$('#f-'+k).value.trim();if(ty==='money'){x=x.replace(/\./g,'').replace(',','.');x=x===''?'':Math.round(parseFloat(x)*100)/100;if(x!==''&&!isFinite(x))x=''}v[k]=x;if(req&&(x===''||x==null))ok=false});
   if(!ok){$('#f-err').style.display='block';return}
   const data={...cur.pre,...cur.orig,...v};if(cur.col==='subs'&&!cur.orig.id&&data.sec){SEL[data.sec]=cur.id;data.ordem=Date.now()}if(['notas','eventos','tarefas'].includes(cur.col)&&data.sec&&data.sub)SEL[data.sec]=data.sub;if(!cur.orig.id){data.criado=Date.now();if(cur.col==='recados')data.em=Date.now()}
-  const c=cur;$('#dlg').close();put(c.col,c.id,data);
+  const c=cur;$('#dlg').close();
+  if(c.from&&c.from.col!==c.col){put(c.col,c.id,data,{acao:'converteu',det:'de '+F[c.from.col].t+' para '+F[c.col].t});del(c.from.col,c.from.id,true,true);toast('Transformado em '+F[c.col].t+'.')}
+  else put(c.col,c.id,data);
 });
 
 /* ================= ações ================= */
@@ -785,6 +808,7 @@ function act(el){
   else if(a==='new-nota'){const sc=el.dataset.sec,sb=el.dataset.sub||(S.subs.find(x=>x.sec===sc)||{}).id;if(!sb){toast('Crie uma subseção primeiro.');openForm('subs',null,{sec:sc});return}openForm('notas',null,{sec:sc,sub:sb})}
   else if(a==='minhas'){const e=$('#eu').value;if(!e){toast('Escolha no topo quem está usando.');$('#eu').focus();return}$('#tf-quem').value=e;$('#tf-st').value='p';rTarefas()}
   else if(a==='f-close')$('#dlg').close();
+  else if(a==='f-tipo')trocaTipo(el.dataset.col);
   else if(a==='f-del'){const c=cur;$('#dlg').close();if(c)del(c.col,c.id)}
   else if(a==='cal'){const n=+el.dataset.n;calM=n?addMonths(calM,n):today().slice(0,7)+'-01';rAgenda()}
   else if(a==='fin'){const n=+el.dataset.n;finM=n?addMonths(finM+'-01',n).slice(0,7):today().slice(0,7);rFin()}
