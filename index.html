@@ -36,8 +36,11 @@ button.dang{color:var(--bad)}
 .eu{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:14px;font-weight:700;font-size:15px}
 .eu select{width:auto;background:var(--sun2);color:#fff;border-color:rgba(255,255,255,.45);font-weight:700}
 .eu select option{color:var(--ink);background:var(--card)}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;flex:1 1 520px;max-width:680px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:1 1 400px;max-width:540px}
 .stat{background:var(--sun2);border-radius:14px;padding:10px 14px}
+button.stat{border:0;color:#fff;text-align:start;min-height:44px;font-weight:inherit;display:block;width:100%}
+button.stat:hover{background:light-dark(#4a83ea,#24509c)}
+button.stat:focus-visible{outline-color:#fff}
 .stat b{display:block;font:600 clamp(20px,3vw,32px)/1.1 Fredoka,sans-serif;white-space:nowrap}
 .stat span{font-size:14px;font-weight:600}
 .stat.alert b{color:#ffd4cf}
@@ -126,7 +129,7 @@ ul.list{list-style:none;margin:0;padding:0}
 .day>b{font:600 17px Fredoka,sans-serif}
 .day.o>b{color:var(--mut);opacity:.6}
 .day.t>b{background:var(--acc);color:var(--accInk);border-radius:50%;width:28px;height:28px;display:grid;place-items:center}
-@media(max-width:600px){.day{min-height:64px;padding:4px}.day .ev{font-size:0;width:9px;height:9px;padding:0;border:0;border-radius:50%;background:var(--c);display:inline-block}.day .more{font-size:11px}.wd{min-height:96px;padding:6px}.wd .ev{font-size:0;height:8px;padding:0;border:0;background:var(--c)}.wd .dn{flex-direction:column;gap:2px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.day{min-height:64px;padding:4px}.day .ev{font-size:0;width:9px;height:9px;padding:0;border:0;border-radius:50%;background:var(--c);display:inline-block}.day .more{font-size:11px}.wd{min-height:96px;padding:6px}.wd .ev{font-size:0;height:8px;padding:0;border:0;background:var(--c)}.wd .dn{flex-direction:column;gap:2px}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
 .fig{background:var(--soft);border-radius:14px;padding:14px 16px}
 .fig span{font-size:14px;font-weight:700;color:var(--mut)}
@@ -155,6 +158,15 @@ dialog .acts .dang{margin-inline-end:auto}
 #toast.on{display:flex}
 #toast button{background:none;border-color:transparent;color:inherit;text-decoration:underline}
 .ex{font-size:13px;color:var(--mut);margin:10px 0 0}
+.detw{padding:22px;display:grid;gap:12px}
+#det{width:min(620px,calc(100vw - 32px))}
+#det-b{max-height:58vh;overflow:auto}
+.sum{display:flex;flex-wrap:wrap;gap:6px}
+.sum:empty{display:none}
+.sum span{background:var(--soft);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700}
+.sum span.late{color:var(--bad)}
+.grp{display:flex;justify-content:space-between;gap:10px;margin:16px 0 0;font-size:14px;font-weight:700;color:var(--mut)}
+.grp:first-child{margin-top:0}
 .lead{margin:0 0 20px;color:var(--mut);max-width:70ch}
 .nb{margin-top:40px;padding-top:26px;border-top:1.5px solid var(--line)}
 .solo .nb{margin-top:0;padding-top:0;border:0}
@@ -326,6 +338,7 @@ dialog .acts .dang{margin-inline-end:auto}
 </main>
 
 <dialog id="dlg"><form id="dlg-f" novalidate></form></dialog>
+<dialog id="det" aria-labelledby="det-t"><div class="detw"><h2 id="det-t"></h2><div id="det-s" class="sum"></div><div id="det-b"></div><div class="acts"><button type="button" id="det-go" data-act="det-go"></button><button type="button" class="pri" data-act="det-close">Fechar</button></div></div></dialog>
 <div id="toast" role="status" aria-live="polite"><span id="toast-t"></span><button id="toast-b" type="button">Desfazer</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.28.1/lib/msal-browser.min.js"></script>
@@ -520,13 +533,11 @@ function rTop(){
   const sem=agenda().filter(e=>e.data>=t&&e.data<=addDays(t,6)).length;
   const pend2=S.tarefas.filter(x=>!x.feita),late=pend2.filter(x=>x.prazo&&x.prazo<t).length;
   const cp=S.compras.filter(x=>!x.comprado).length;
-  const fm=finOf(t.slice(0,7)),saldo=tot(fm,'entrada')-tot(fm,'saida');
   $('#stats').innerHTML=[
-    [sem,sem===1?'evento na semana':'eventos na semana'],
-    [pend2.length,late?`tarefas, ${late} atrasada${late>1?'s':''}`:'tarefas pendentes',late?'alert':''],
-    [cp,cp===1?'item para comprar':'itens para comprar'],
-    [brl.format(saldo).replace(/,\d\d$/,''),'saldo do mês',saldo<0?'alert':'']
-  ].map(([b,s,c])=>`<div class="stat ${c||''}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+    ['ev',sem,sem===1?'evento na semana':'eventos na semana'],
+    ['tf',pend2.length,late?`tarefas, ${late} atrasada${late>1?'s':''}`:(pend2.length===1?'tarefa pendente':'tarefas pendentes'),late?'alert':''],
+    ['cp',cp,cp===1?'item para comprar':'itens para comprar']
+  ].map(([k,b,s,c])=>`<button type="button" class="stat ${c||''}" data-act="det" data-k="${k}" aria-label="${esc(b+' '+s)}: ver a lista"><b>${esc(b)}</b><span>${esc(s)}</span></button>`).join('');
   rFaixa();
 }
 function rInicio(){
@@ -620,8 +631,41 @@ function rFaixa(){
     for(let i=0;i<n;i++){const d=new Date(st);d.setDate(st.getDate()+i);h+=cel(iso(d),true,d.getMonth()!==m)}}
   $('#fx-t').textContent=lb;w.innerHTML=h;
 }
+/* ================= detalhe dos quadros do topo ================= */
+let detK=null;
+const DETT={ev:['#agenda','Ver na Agenda'],tf:['#tarefas','Ver em Tarefas'],cp:['#compras','Ver em Compras']};
+const pl=(n,s,p)=>n+' '+(n===1?s:p);
+const grp=(nome,l,row)=>l.length?`<div class="grp"><span>${esc(nome)}</span><span>${l.length}</span></div><ul class="list">${l.map(row).join('')}</ul>`:'';
+const cpRow=c=>`<li class="row"><button class="chk ${c.comprado?'on':''}" data-act="tgl-c" data-id="${esc(c.id)}" aria-label="${c.comprado?'Desmarcar':'Marcar como comprado'}: ${esc(c.item)}" aria-pressed="${!!c.comprado}">${CHK}</button><div class="tx ${c.comprado?'done':''}"><b>${esc(c.item)}</b>${who(c.por)}</div><button class="ghost edit" data-act="edit" data-col="compras" data-id="${esc(c.id)}">Editar</button></li>`;
+function rDet(){
+  if(!detK||!DETT[detK])return;
+  const t=today();let ti='',su=[],b='';
+  if(detK==='ev'){
+    const fim=addDays(t,6),a=sortEv(agenda().filter(e=>e.data>=t&&e.data<=fim)),dias=[...new Set(a.map(e=>e.data))];
+    ti=pl(a.length,'evento','eventos')+' de hoje a '+fmtD(fim);
+    su=dias.map(d=>({t:relD(d)+': '+a.filter(e=>e.data===d).length}));
+    b=a.length?dias.map(d=>grp(relD(d)+(feriado(d)?' · '+feriado(d):''),a.filter(e=>e.data===d),evRow)).join(''):'<p class="ex">Nenhum evento nos próximos 7 dias.</p>';
+  }else if(detK==='tf'){
+    const a=sortTf(S.tarefas.filter(x=>!x.feita)),late=a.filter(x=>x.prazo&&x.prazo<t),hj=a.filter(x=>x.prazo===t),prox=a.filter(x=>x.prazo&&x.prazo>t),sp=a.filter(x=>!x.prazo);
+    ti=pl(a.length,'tarefa pendente','tarefas pendentes');
+    su=[[late,'atrasada','atrasadas','late'],[hj,'para hoje','para hoje'],[prox,'próxima','próximas'],[sp,'sem prazo','sem prazo']].filter(x=>x[0].length).map(([l,s1,s2,c])=>({t:pl(l.length,s1,s2),c}));
+    S.membros.forEach(m=>{const n=a.filter(x=>x.quem===m.id).length;if(n)su.push({t:m.nome+': '+n})});
+    const nr=a.filter(x=>!mem(x.quem)).length;if(nr&&S.membros.length)su.push({t:'Sem responsável: '+nr});
+    b=a.length?grp('Atrasadas',late,tfRow)+grp('Para hoje',hj,tfRow)+grp('Próximas',prox,tfRow)+grp('Sem prazo',sp,tfRow):'<p class="ex">Nenhuma tarefa pendente.</p>';
+  }else{
+    const a=S.compras.filter(x=>!x.comprado),by={};a.forEach(c=>{const k=CC.includes(c.cat)?c.cat:'Outros';(by[k]=by[k]||[]).push(c)});
+    const ks=CC.filter(k=>by[k]);
+    ti=pl(a.length,'item para comprar','itens para comprar');
+    su=ks.map(k=>({t:k+': '+by[k].length}));
+    b=a.length?ks.map(k=>grp(k,[...by[k]].sort((x,y)=>(x.item||'').localeCompare(y.item||'')),cpRow)).join(''):'<p class="ex">A lista de compras está vazia.</p>';
+  }
+  $('#det-t').textContent=ti;
+  $('#det-s').innerHTML=su.map(x=>`<span class="${x.c||''}">${esc(x.t)}</span>`).join('');
+  const bd=$('#det-b'),st=bd.scrollTop;bd.innerHTML=b;bd.scrollTop=st;
+  $('#det-go').textContent=DETT[detK][1];
+}
 let rq=0;
-function render(){if(rq)return;rq=setTimeout(()=>{rq=0;fillMembers();rTop();rInicio();rAgenda();rTarefas();rCompras();rFin();rFam();Object.keys(NB).forEach(rNb)},0)}
+function render(){if(rq)return;rq=setTimeout(()=>{rq=0;fillMembers();rTop();rInicio();rAgenda();rTarefas();rCompras();rFin();rFam();Object.keys(NB).forEach(rNb);rDet()},0)}
 
 /* ================= formulário ================= */
 let cur=null;
@@ -662,11 +706,15 @@ function toggleTask(id){
 }
 function act(el){
   const a=el.dataset.act,col=el.dataset.col,id=el.dataset.id;
+  if((a==='edit'||a==='new')&&$('#det').open)$('#det').close();
   if(a==='new')openForm(col,null,el.dataset.date?{data:el.dataset.date}:{});
   else if(a==='edit')openForm(col,id);
   else if(a==='tgl-t')toggleTask(id);
   else if(a==='tgl-c'){const c=S.compras.find(x=>x.id===id);c&&put('compras',id,{...c,comprado:!c.comprado})}
   else if(a==='del')del(col,id);
+  else if(a==='det'){detK=el.dataset.k;rDet();$('#det').showModal()}
+  else if(a==='det-close')$('#det').close();
+  else if(a==='det-go'){const h=DETT[detK][0];$('#det').close();location.hash=h}
   else if(a==='vis'){topV=el.dataset.v;try{localStorage.setItem('pf-vis',topV)}catch(x){}rFaixa()}
   else if(a==='fx'){const n=+el.dataset.n;topD=!n?today():topV==='dia'?addDays(topD,n):topV==='semana'?addDays(topD,7*n):addMonths(topD.slice(0,7)+'-01',n);rFaixa()}
   else if(a==='sel-sub'){SEL[el.dataset.sec]=el.dataset.sub;rNb(el.dataset.sec)}
@@ -689,6 +737,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='lk-f')return;e.pr
   gate('Verificando o link…','','');let p=null;try{p=await fromLink(v)}catch(x){}
   if(p)connect();else gate('Não consegui abrir esse link','Confira se é o link da pasta e se ela foi compartilhada com sua conta com permissão de edição.','<button class="pri" data-act="retry">Tentar de novo</button> <button data-act="logout">Sair</button>')});
 $('#dlg').addEventListener('close',()=>{cur=null});
+$('#det').addEventListener('close',()=>{detK=null});
 
 $('#qt-f').addEventListener('submit',e=>{e.preventDefault();const t=$('#qt-tit').value.trim();if(!t){$('#qt-tit').focus();return}
   put('tarefas',uid(),{titulo:t,quem:$('#qt-quem').value,prazo:$('#qt-prazo').value,rep:'',feita:false,criado:Date.now()});$('#qt-tit').value='';$('#qt-tit').focus()});
