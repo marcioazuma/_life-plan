@@ -185,6 +185,9 @@ dialog .acts .dang{margin-inline-end:auto}
 .subh{margin:22px 0 4px}
 .subh .ctl{display:flex;flex-wrap:wrap;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.nbk{margin-top:18px}.nbk h4{margin:0 0 4px;font-size:15px;color:var(--mut);display:flex;gap:8px;align-items:center}.nbk h4 small{font-weight:700}
+.row.past{opacity:.6}
+.lc{display:block;font-size:13px;color:var(--mut)}
 .chip{min-height:40px;border-radius:999px;padding:6px 14px;background:var(--soft);border-color:transparent}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
 .chip small{font-weight:600;opacity:.75;margin-inline-start:6px}
@@ -210,7 +213,7 @@ dialog .acts .dang{margin-inline-end:auto}
 <div id="gate"><div class="wrap"><div class="gcard" id="gcard"><h2>Carregando…</h2></div></div></div>
 
 <nav><div class="wrap" id="tabs">
-  <a href="#inicio">Início</a><a href="#agenda">Agenda</a><a href="#tarefas">Tarefas</a><a href="#compras">Compras</a><a href="#financas">Finanças</a><a href="#vitor">Vítor</a><a href="#viagens">Viagens</a><a href="#cursos">Cursos</a><a href="#veiculos">Veículos</a><a href="#imoveis">Imóveis</a><a href="#familia">Família</a>
+  <a href="#inicio">Início</a><a href="#compras">Compras</a><a href="#financas">Finanças</a><a href="#vitor">Vítor</a><a href="#viagens">Viagens</a><a href="#cursos">Cursos</a><a href="#veiculos">Veículos</a><a href="#imoveis">Imóveis</a><a href="#familia">Família</a>
 </div></nav>
 <main class="wrap">
   <p id="st" role="status"><span id="st-t">Carregando…</span><button id="sair" data-act="logout" hidden>Sair</button></p>
@@ -256,7 +259,6 @@ dialog .acts .dang{margin-inline-end:auto}
     </div>
     <div class="cal" id="cal"></div>
     <div class="blk" style="margin-top:28px"><h3 style="margin-bottom:6px">Eventos do mês</h3><ul class="list" id="cal-l"></ul></div>
-    <div class="nb" data-sec="agenda"></div>
   </section>
 
   <section id="v-tarefas">
@@ -275,7 +277,6 @@ dialog .acts .dang{margin-inline-end:auto}
       <button class="pri">Adicionar</button>
     </form>
     <ul class="list" id="tf-l"></ul>
-    <div class="nb" data-sec="tarefas"></div>
   </section>
 
   <section id="v-compras">
@@ -312,7 +313,7 @@ dialog .acts .dang{margin-inline-end:auto}
 
   <section id="v-vitor" class="solo">
     <div class="sh"><h2>Vítor</h2></div>
-    <p class="lead">Provas, trabalhos, festas de aniversário e eventos do Vítor. Escolha uma subseção e faça a anotação; as que tiverem data aparecem também na agenda.</p>
+    <p class="lead">Provas, trabalhos, festas de aniversário e eventos do Vítor. Escolha uma subseção e inclua eventos, tarefas ou anotações; o que tiver data aparece também na agenda do topo.</p>
     <div class="nb" data-sec="vitor"></div>
   </section>
 
@@ -384,7 +385,7 @@ const CC=['Hortifrúti','Açougue e frios','Padaria','Mercearia','Laticínios','
 const CF=['Moradia','Mercado','Transporte','Saúde','Educação','Lazer','Contas da casa','Salário','Outros'];
 const REP={'':'Não repete',diaria:'Todo dia',semanal:'Toda semana',mensal:'Todo mês'};
 const COLS=['membros','eventos','tarefas','compras','financas','recados','subs','notas','log'];
-const NB={agenda:'Agenda',tarefas:'Tarefas',compras:'Compras',financas:'Finanças',vitor:'Vítor',viagens:'Viagens',cursos:'Cursos',veiculos:'Veículos',imoveis:'Imóveis',familia:'Família'};
+const NB={compras:'Compras',financas:'Finanças',vitor:'Vítor',viagens:'Viagens',cursos:'Cursos',veiculos:'Veículos',imoveis:'Imóveis',familia:'Família'};
 const SUBS_INICIAIS=[['vitor','Provas'],['vitor','Trabalhos'],['vitor','Festas de aniversário'],['vitor','Eventos'],
   ['imoveis','LIBERTY TOWERS 801'],['imoveis','KENSINGTON 402'],['imoveis','KENSINGTON 904'],['imoveis','ARBO 604'],['imoveis','BOTANICO 704'],['imoveis','BOTÂNICA']]
   .map(([sec,nome],i)=>({id:'ini-'+sec+'-'+i,sec,nome,ordem:i}));
@@ -417,7 +418,7 @@ async function tok(){
 async function g(path,opt={}){const t=await tok();return fetch('https://graph.microsoft.com/v1.0'+path,{...opt,headers:{Authorization:'Bearer '+t,...(opt.headers||{})}})}
 const keep=p=>{try{localStorage.setItem('pf-pasta',JSON.stringify(p))}catch(e){}return p};
 async function findFolder(){
-  try{const c=JSON.parse(localStorage.getItem('pf-pasta')||'null');if(c&&c.d&&c.id){const r=await g(`/drives/${encodeURIComponent(c.d)}/items/${encodeURIComponent(c.id)}`);if(r.ok)return c}}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem('pf-pasta')||'null');if(c&&c.d&&c.id){const r=await g(`/drives/${encodeURIComponent(c.d)}/items/${encodeURIComponent(c.id)}`);if(r.ok){const j=await r.json();if(j.name===NOME_PASTA)return c}localStorage.removeItem('pf-pasta')}}catch(e){}
   for(const p of PASTAS){const r=await g('/me/drive/root:/'+p.split('/').map(encodeURIComponent).join('/'));if(r.ok){const j=await r.json();if(j.folder)return keep({d:j.parentReference.driveId,id:j.id})}}
   const r=await g('/me/drive/sharedWithMe');
   if(r.ok){const j=await r.json();const it=(j.value||[]).find(x=>x.name===NOME_PASTA&&x.remoteItem&&x.remoteItem.folder);if(it)return keep({d:it.remoteItem.parentReference.driveId,id:it.remoteItem.id})}
@@ -426,7 +427,7 @@ async function findFolder(){
 async function fromLink(url){
   const enc='u!'+btoa(unescape(encodeURIComponent(url.trim()))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
   const r=await g('/shares/'+enc+'/driveItem');if(!r.ok)return null;const j=await r.json();
-  return j.folder?keep({d:j.parentReference.driveId,id:j.id}):null;
+  if(!j.folder)return null;if(j.name!==NOME_PASTA)return{erro:j.name};return keep({d:j.parentReference.driveId,id:j.id});
 }
 const fileUrl=()=>`/drives/${encodeURIComponent(P.d)}/items/${encodeURIComponent(P.id)}:/${ARQ}`;
 async function load(){
@@ -503,7 +504,7 @@ function change(fn){fn(S);render();if(mode==='demo'){saveLocal();return}pend.pus
 const COLN={eventos:'o evento',tarefas:'a tarefa',compras:'o item',lote:'os itens',financas:'o lançamento',membros:'a pessoa',recados:'um recado',subs:'a subseção',notas:'a anotação'};
 const cut=(v,n=48)=>{v=String(v??'').replace(/\s+/g,' ').trim();return v.length>n?v.slice(0,n-1)+'…':v};
 const alvoDe=(col,x)=>col==='recados'?cut(x.texto):cut(x.titulo||x.item||x.desc||x.nome||'');
-const ondeDe=(col,x)=>col==='notas'||col==='subs'?(NB[x.sec]||'')+(col==='notas'&&subNome(x.sub)?' › '+subNome(x.sub):''):'';
+const ondeDe=(col,x)=>col==='subs'?(NB[x.sec]||''):['notas','eventos','tarefas'].includes(col)?secLbl(x):'';
 function fmtV(f,v){const ty=f[2];if(v===''||v==null||v===false)return'vazio';if(ty==='date')return fmtD(v);if(ty==='member')return(mem(v)||{}).nome||'ninguém';if(ty==='sub')return subNome(v)||'?';if(ty==='money')return brl.format(+v||0);if(ty==='select'){const o=(f[4]||[]).find(o=>o[0]===String(v));return o?o[1]:String(v)}if(ty==='color')return'nova cor';return cut(v,30)}
 function diffDe(col,o,n){
   if(col==='tarefas'&&n.ultima&&n.ultima!==o.ultima&&n.prazo!==o.prazo)return{acao:'concluiu',det:'próxima vez: '+fmtD(n.prazo)};
@@ -540,13 +541,15 @@ const fmtD=s=>{const d=parse(s);return d?d.getDate()+' '+MS[d.getMonth()].slice(
 const relD=s=>{const t=today();if(s===t)return'Hoje';if(s===addDays(t,1))return'Amanhã';if(s===addDays(t,-1))return'Ontem';const d=parse(s);return d?DS[d.getDay()]+', '+fmtD(s):''};
 const sortEv=a=>[...a].sort((x,y)=>((x.data||'')+(x.hora||'99')).localeCompare((y.data||'')+(y.hora||'99')));
 const subNome=id=>{const x=S.subs.find(s=>s.id===id);return x?x.nome:''};
-const agenda=()=>S.eventos.concat(S.notas.filter(n=>n.data).map(n=>({...n,titulo:(NB[n.sec]||'')+' · '+(subNome(n.sub)?subNome(n.sub)+': ':'')+n.titulo,_col:'notas'})));
+const secLbl=x=>x&&x.sec&&NB[x.sec]?NB[x.sec]+(subNome(x.sub)?' › '+subNome(x.sub):''):'';
+const agenda=()=>S.eventos.map(e=>e.sec&&NB[e.sec]?{...e,titulo:(NB[e.sec])+' · '+(subNome(e.sub)?subNome(e.sub)+': ':'')+e.titulo}:e).concat(S.notas.filter(n=>n.data).map(n=>({...n,titulo:(NB[n.sec]||'')+' · '+(subNome(n.sub)?subNome(n.sub)+': ':'')+n.titulo,_col:'notas'})));
 const evOn=d=>sortEv(agenda().filter(e=>e.data===d));
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const empty=(t,col,b)=>`<div class="empty"><p>${t}</p>${col?`<button class="pri" data-act="new" data-col="${col}">${b}</button>`:''}</div>`;
 const evChip=e=>`<button class="ev" style="--c:${cor(e.quem)}" data-act="edit" data-col="${e._col||'eventos'}" data-id="${esc(e.id)}" title="${esc(e.titulo)}">${e.hora?esc(e.hora)+' ':''}${esc(e.titulo)}</button>`;
 const evRow=e=>{const d=parse(e.data);return`<li class="row"><div class="date"><b>${d?d.getDate():''}</b><span>${d?MS[d.getMonth()].slice(0,3):''}</span></div><div class="tx"><b>${esc(e.titulo)}</b><small>${esc(relD(e.data))}${e.hora?' · '+esc(e.hora):''}${e.local?' · '+esc(e.local):''}</small>${who(e.quem)}</div><button class="ghost edit" data-act="edit" data-col="${e._col||'eventos'}" data-id="${esc(e.id)}">Editar</button></li>`};
-const tfRow=t=>{const late=!t.feita&&t.prazo&&t.prazo<today();return`<li class="row"><button class="chk ${t.feita?'on':''}" data-act="tgl-t" data-id="${esc(t.id)}" aria-label="${t.feita?'Reabrir':'Concluir'}: ${esc(t.titulo)}" aria-pressed="${!!t.feita}">${CHK}</button><div class="tx ${t.feita?'done':''}"><b>${esc(t.titulo)}</b><small>${t.prazo?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(relD(t.prazo))}</span>`:'Sem prazo'}${t.rep?' · '+esc(REP[t.rep]||''):''}</small>${who(t.quem)}</div><button class="ghost edit" data-act="edit" data-col="tarefas" data-id="${esc(t.id)}">Editar</button></li>`};
+let noLc=false;
+const tfRow=t=>{const late=!t.feita&&t.prazo&&t.prazo<today();return`<li class="row"><button class="chk ${t.feita?'on':''}" data-act="tgl-t" data-id="${esc(t.id)}" aria-label="${t.feita?'Reabrir':'Concluir'}: ${esc(t.titulo)}" aria-pressed="${!!t.feita}">${CHK}</button><div class="tx ${t.feita?'done':''}"><b>${esc(t.titulo)}</b><small>${t.prazo?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(relD(t.prazo))}</span>`:'Sem prazo'}${t.rep?' · '+esc(REP[t.rep]||''):''}${t.sec&&!noLc?'<span class="lc">'+esc(secLbl(t))+'</span>':''}</small>${who(t.quem)}</div><button class="ghost edit" data-act="edit" data-col="tarefas" data-id="${esc(t.id)}">Editar</button></li>`};
 const sortTf=a=>[...a].sort((x,y)=>(x.prazo||'9999').localeCompare(y.prazo||'9999')||(x.titulo||'').localeCompare(y.titulo||''));
 const mesNome=m=>{const d=parse(m);return MS[d.getMonth()]+' de '+d.getFullYear()};
 const finOf=m=>S.financas.filter(f=>(f.data||'').startsWith(m));
@@ -628,17 +631,26 @@ function rNb(sec){
   const solo=!!el.closest('.solo'),t=today();
   const subs=S.subs.filter(x=>x.sec===sec).sort((a,b)=>(a.ordem||0)-(b.ordem||0)||(a.nome||'').localeCompare(b.nome||'','pt-BR'));
   let sel=SEL[sec];if(sel!=='*'&&!subs.some(x=>x.id===sel))sel=subs.length?subs[0].id:'*';if(subs.length)SEL[sec]=sel;
-  const ns=S.notas.filter(n=>n.sec===sec);
-  const cnt=id=>ns.filter(n=>id==='*'||n.sub===id).length;
+  const ns=S.notas.filter(n=>n.sec===sec),es=S.eventos.filter(x=>x.sec===sec),ts=S.tarefas.filter(x=>x.sec===sec);
+  const em=id=>x=>id==='*'||x.sub===id;
+  const cnt=id=>ns.filter(em(id)).length+es.filter(em(id)).length+ts.filter(x=>!x.feita).filter(em(id)).length;
   const chip=(id,nome)=>`<button class="chip" data-act="sel-sub" data-sec="${sec}" data-sub="${esc(id)}" aria-pressed="${sel===id}">${esc(nome)}<small>${cnt(id)}</small></button>`;
-  let h=`<div class="nbh"><h3>${solo?'Subseções':'Subseções e anotações de '+esc(NB[sec])}</h3><button data-act="new-sub" data-sec="${sec}">Nova subseção</button></div>`;
-  if(!subs.length){el.innerHTML=h+`<div class="empty"><p>${solo?'Crie a primeira subseção para começar a anotar.':'Crie subseções para guardar anotações ligadas a '+esc(NB[sec])+'.'}</p><button class="pri" data-act="new-sub" data-sec="${sec}">Nova subseção</button></div>`;return}
-  h+=`<div class="chips">${subs.map(x=>chip(x.id,x.nome)).join('')}${subs.length>1?chip('*','Todas'):''}</div>`;
-  const cur=subs.find(x=>x.id===sel);
-  h+=`<div class="subh"><h3>${cur?esc(cur.nome):'Todas as anotações'}</h3><div class="ctl"><button class="pri" data-act="new-nota" data-sec="${sec}"${cur?` data-sub="${esc(cur.id)}"`:''}>Nova anotação</button>${cur?`<button class="ghost" data-act="edit" data-col="subs" data-id="${esc(cur.id)}">Renomear ou apagar</button>`:''}</div></div>`;
-  const list=ns.filter(n=>sel==='*'||n.sub===sel).sort((a,b)=>{const fa=a.data&&a.data>=t,fb=b.data&&b.data>=t;if(fa!==fb)return fa?-1:1;if(fa)return(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||''));return String(b.data||'').localeCompare(String(a.data||''))||(b.criado||0)-(a.criado||0)});
-  h+=list.length?`<ul class="list">${list.map(n=>{const d=parse(n.data);return`<li class="row">${d?`<div class="date"><b>${d.getDate()}</b><span>${MS[d.getMonth()].slice(0,3)}</span></div>`:''}<div class="tx"><b>${esc(n.titulo)}</b>${(sel==='*'||d)?`<small>${sel==='*'?esc(subNome(n.sub)):''}${sel==='*'&&d?' · ':''}${d?esc(relD(n.data))+(n.hora?' · '+esc(n.hora):''):''}</small>`:''}${n.texto?`<p class="nt">${esc(n.texto)}</p>`:''}${who(n.quem)}</div><button class="ghost edit" data-act="edit" data-col="notas" data-id="${esc(n.id)}">Editar</button></li>`}).join('')}</ul>`
-    :`<p class="ex">Nenhuma anotação ${cur?'nesta subseção':'ainda'}. Use "Nova anotação".</p>`;
+  let h=`<div class="nbh"><h3>${solo?'Subseções':'Subseções, agenda e tarefas de '+esc(NB[sec])}</h3><button data-act="new-sub" data-sec="${sec}">Nova subseção</button></div>`;
+  if(subs.length)h+=`<div class="chips">${subs.map(x=>chip(x.id,x.nome)).join('')}${subs.length>1?chip('*','Todas'):''}</div>`;
+  else h+=`<p class="ex" style="margin:0">Crie subseções para organizar (por exemplo, uma por pessoa, imóvel ou viagem). Eventos e tarefas também podem ser incluídos direto em ${esc(NB[sec])}.</p>`;
+  const cur=subs.find(x=>x.id===sel),ds=` data-sec="${sec}"${cur?` data-sub="${esc(cur.id)}"`:''}`;
+  h+=`<div class="subh"><h3>${cur?esc(cur.nome):subs.length?'Tudo em '+esc(NB[sec]):esc(NB[sec])}</h3><div class="ctl"><button class="pri" data-act="new" data-col="eventos"${ds}>Novo evento</button><button class="pri" data-act="new" data-col="tarefas"${ds}>Nova tarefa</button><button class="pri" data-act="new-nota"${ds}>Nova anotação</button>${cur?`<button class="ghost" data-act="edit" data-col="subs" data-id="${esc(cur.id)}">Renomear ou apagar</button>`:''}</div></div>`;
+  const srt=(a,b)=>{const fa=a.data&&a.data>=t,fb=b.data&&b.data>=t;if(fa!==fb)return fa?-1:1;if(fa)return(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||''));return String(b.data||'').localeCompare(String(a.data||''))||(b.criado||0)-(a.criado||0)};
+  const lbl=x=>sel==='*'&&subNome(x.sub)?esc(subNome(x.sub))+' · ':'';
+  const evs=es.filter(em(sel)).sort(srt);
+  const tp=sortTf(ts.filter(x=>!x.feita).filter(em(sel))),tf=ts.filter(x=>x.feita).filter(em(sel)).sort((a,b)=>String(b.feitaEm||'').localeCompare(String(a.feitaEm||''))).slice(0,5);
+  const list=ns.filter(em(sel)).sort(srt);
+  const blk=(nome,n,body)=>`<div class="nbk"><h4>${nome}<small>${n}</small></h4><ul class="list">${body}</ul></div>`;
+  let b='';
+  if(evs.length)b+=blk('Agenda',evs.length,evs.map(e=>{const d=parse(e.data);return`<li class="row${e.data&&e.data<t?' past':''}"><div class="date"><b>${d?d.getDate():''}</b><span>${d?MS[d.getMonth()].slice(0,3):''}</span></div><div class="tx"><b>${esc(e.titulo)}</b><small>${lbl(e)}${esc(relD(e.data))}${e.hora?' · '+esc(e.hora):''}${e.local?' · '+esc(e.local):''}</small>${who(e.quem)}</div><button class="ghost edit" data-act="edit" data-col="eventos" data-id="${esc(e.id)}">Editar</button></li>`}).join(''));
+  if(tp.length||tf.length){noLc=true;b+=blk('Tarefas',tp.length+(tf.length?` pendente${tp.length===1?'':'s'} · ${tf.length} concluída${tf.length===1?'':'s'}`:''),tp.concat(tf).map(tfRow).join(''));noLc=false}
+  if(list.length)b+=blk('Anotações',list.length,list.map(n=>{const d=parse(n.data);return`<li class="row">${d?`<div class="date"><b>${d.getDate()}</b><span>${MS[d.getMonth()].slice(0,3)}</span></div>`:''}<div class="tx"><b>${esc(n.titulo)}</b>${(sel==='*'||d)?`<small>${sel==='*'?esc(subNome(n.sub)):''}${sel==='*'&&d?' · ':''}${d?esc(relD(n.data))+(n.hora?' · '+esc(n.hora):''):''}</small>`:''}${n.texto?`<p class="nt">${esc(n.texto)}</p>`:''}${who(n.quem)}</div><button class="ghost edit" data-act="edit" data-col="notas" data-id="${esc(n.id)}">Editar</button></li>`}).join(''));
+  h+=b||`<p class="ex">Nada aqui ainda. Use os botões acima para incluir um evento, uma tarefa ou uma anotação${cur?' nesta subseção':''}.</p>`;
   el.innerHTML=h;
 }
 /* ================= feriados e faixa do topo ================= */
@@ -733,7 +745,8 @@ function openForm(col,id,preset){
     return`<label for="${id}">${l}${c}</label>`};
   const f=sc.f,out=[];
   for(let i=0;i<f.length;i++){if(f[i][5]&&f[i+1]&&f[i+1][5]){out.push(`<div class="pair">${fld(f[i])}${fld(f[i+1])}</div>`);i++}else out.push(fld(f[i]))}
-  $('#dlg-f').innerHTML=`<h2>${it?'Editar':(sc.g==='a'?'Nova':'Novo')} ${sc.t}</h2>${out.join('')}${col==='subs'&&it&&S.notas.some(n=>n.sub===it.id)?`<p class="ex">Apagar esta subseção também apaga as ${S.notas.filter(n=>n.sub===it.id).length} anotações dela.</p>`:''}${it&&it.porEm?`<p class="ex">Última alteração${mem(it.por)?' por '+esc(mem(it.por).nome):''} em ${esc(new Date(it.porEm).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}<p class="ex" id="f-err" style="color:var(--bad);display:none">Preencha os campos obrigatórios.</p><div class="acts">${it?'<button type="button" class="dang" data-act="f-del">Apagar</button>':''}<button type="button" data-act="f-close">Cancelar</button><button class="pri">Salvar</button></div>`;
+  const lcF=(col==='eventos'||col==='tarefas')&&secLbl(v)?`<p class="ex" style="margin-top:-6px">Em ${esc(secLbl(v))}</p>`:'';
+  $('#dlg-f').innerHTML=`<h2>${it?'Editar':(sc.g==='a'?'Nova':'Novo')} ${sc.t}</h2>${lcF}${out.join('')}${col==='subs'&&it&&S.notas.some(n=>n.sub===it.id)?`<p class="ex">Apagar esta subseção também apaga as ${S.notas.filter(n=>n.sub===it.id).length} anotações dela.</p>`:''}${it&&it.porEm?`<p class="ex">Última alteração${mem(it.por)?' por '+esc(mem(it.por).nome):''} em ${esc(new Date(it.porEm).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}<p class="ex" id="f-err" style="color:var(--bad);display:none">Preencha os campos obrigatórios.</p><div class="acts">${it?'<button type="button" class="dang" data-act="f-del">Apagar</button>':''}<button type="button" data-act="f-close">Cancelar</button><button class="pri">Salvar</button></div>`;
   $('#dlg').showModal();setTimeout(()=>{const x=$('#dlg-f input,#dlg-f textarea');x&&x.focus()},30);
 }
 $('#dlg-f').addEventListener('submit',e=>{
@@ -741,7 +754,7 @@ $('#dlg-f').addEventListener('submit',e=>{
   const sc=F[cur.col],v={};let ok=true;
   sc.f.forEach(([k,,ty,req])=>{let x=$('#f-'+k).value.trim();if(ty==='money'){x=x.replace(/\./g,'').replace(',','.');x=x===''?'':Math.round(parseFloat(x)*100)/100;if(x!==''&&!isFinite(x))x=''}v[k]=x;if(req&&(x===''||x==null))ok=false});
   if(!ok){$('#f-err').style.display='block';return}
-  const data={...cur.pre,...cur.orig,...v};if(cur.col==='subs'&&!cur.orig.id&&data.sec){SEL[data.sec]=cur.id;data.ordem=Date.now()}if(cur.col==='notas'&&data.sec&&data.sub)SEL[data.sec]=data.sub;if(!cur.orig.id){data.criado=Date.now();if(cur.col==='recados')data.em=Date.now()}
+  const data={...cur.pre,...cur.orig,...v};if(cur.col==='subs'&&!cur.orig.id&&data.sec){SEL[data.sec]=cur.id;data.ordem=Date.now()}if(['notas','eventos','tarefas'].includes(cur.col)&&data.sec&&data.sub)SEL[data.sec]=data.sub;if(!cur.orig.id){data.criado=Date.now();if(cur.col==='recados')data.em=Date.now()}
   const c=cur;$('#dlg').close();put(c.col,c.id,data);
 });
 
@@ -755,7 +768,7 @@ function toggleTask(id){
 function act(el){
   const a=el.dataset.act,col=el.dataset.col,id=el.dataset.id;
   if(a==='edit'||a==='new'){if($('#det').open)$('#det').close();if($('#ntf').open)$('#ntf').close()}
-  if(a==='new')openForm(col,null,el.dataset.date?{data:el.dataset.date}:{});
+  if(a==='new')openForm(col,null,{...(el.dataset.date?{data:el.dataset.date}:{}),...(el.dataset.sec?{sec:el.dataset.sec,sub:el.dataset.sub||''}:{})});
   else if(a==='edit')openForm(col,id);
   else if(a==='tgl-t')toggleTask(id);
   else if(a==='tgl-c'){const c=S.compras.find(x=>x.id===id);c&&put('compras',id,{...c,comprado:!c.comprado})}
@@ -785,7 +798,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[role=button][data-act]')){e.preventDefault();act(e.target)}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='lk-f')return;e.preventDefault();const v=$('#lk').value;if(!v)return;
   gate('Verificando o link…','','');let p=null;try{p=await fromLink(v)}catch(x){}
-  if(p)connect();else gate('Não consegui abrir esse link','Confira se é o link da pasta e se ela foi compartilhada com sua conta com permissão de edição.','<button class="pri" data-act="retry">Tentar de novo</button> <button data-act="logout">Sair</button>')});
+  if(p&&p.erro)gate('Esse link é de outra pasta',`O link aponta para a pasta “${p.erro}”. Os dados da família ficam na pasta “${NOME_PASTA}”. Peça o link dessa pasta (no OneDrive: clicar na pasta ${NOME_PASTA}, Compartilhar, Copiar link) e cole de novo.`,'<button class="pri" data-act="retry">Colar outro link</button> <button data-act="logout">Sair</button>');
+  else if(p)connect();else gate('Não consegui abrir esse link','Confira se é o link da pasta e se ela foi compartilhada com sua conta com permissão de edição.','<button class="pri" data-act="retry">Tentar de novo</button> <button data-act="logout">Sair</button>')});
 $('#dlg').addEventListener('close',()=>{cur=null});
 $('#det').addEventListener('close',()=>{detK=null});
 
