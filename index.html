@@ -395,7 +395,7 @@ const SUBS_INICIAIS=[['vitor','Provas'],['vitor','Trabalhos'],['vitor','Festas d
   .map(([sec,nome],i)=>({id:'ini-'+sec+'-'+i,sec,nome,ordem:i}));
 const MEMBROS_INICIAIS=[{id:'marcio',nome:'Márcio',cor:'#1659d6'},{id:'carine',nome:'Carine',cor:'#d63a7a'}];
 const F={
-  eventos:{t:'evento',f:[['titulo','Título','text',1],['data','Data','date',1,'',1],['hora','Hora','time',0,'',1],['quem','Quem','member'],['local','Local','text'],['nota','Observação','textarea']]},
+  eventos:{t:'evento',f:[['titulo','Título','text',1],['data','Início','date',1,'',1],['hora','Hora de início','time',0,'',1],['dataFim','Término','date',0,'',1],['horaFim','Hora de término','time',0,'',1],['quem','Quem','member'],['local','Local','text'],['nota','Observação','textarea']]},
   tarefas:{t:'tarefa',g:'a',f:[['titulo','Tarefa','text',1],['quem','Responsável','member'],['prazo','Prazo','date',0,'',1],['rep','Repetir','select',0,Object.entries(REP),1],['nota','Observação','textarea']]},
   compras:{t:'item',f:[['item','Item','text',1],['cat','Seção','select',0,CC.map(c=>[c,c])]]},
   financas:{t:'lançamento',f:[['desc','Descrição','text',1],['valor','Valor (R$)','money',1,'',1],['tipo','Tipo','select',0,[['saida','Despesa'],['entrada','Receita']],1],['cat','Categoria','select',0,CF.map(c=>[c,c]),1],['data','Data','date',1,'',1],['quem','Quem','member',0,'',1]]},
@@ -547,11 +547,17 @@ const sortEv=a=>[...a].sort((x,y)=>((x.data||'')+(x.hora||'99')).localeCompare((
 const subNome=id=>{const x=S.subs.find(s=>s.id===id);return x?x.nome:''};
 const secLbl=x=>x&&x.sec&&NB[x.sec]?NB[x.sec]+(subNome(x.sub)?' › '+subNome(x.sub):''):'';
 const agenda=()=>S.eventos.map(e=>e.sec&&NB[e.sec]?{...e,titulo:(NB[e.sec])+' · '+(subNome(e.sub)?subNome(e.sub)+': ':'')+e.titulo}:e).concat(S.notas.filter(n=>n.data).map(n=>({...n,titulo:(NB[n.sec]||'')+' · '+(subNome(n.sub)?subNome(n.sub)+': ':'')+n.titulo,_col:'notas'})));
-const evOn=d=>sortEv(agenda().filter(e=>e.data===d));
+/* período do evento: dataFim só é gravada quando termina em outro dia */
+const fimEv=e=>!e._col&&e.dataFim&&e.dataFim>e.data?e.dataFim:e.data;
+const perTxt=e=>{const f=fimEv(e),hf=e._col?'':e.horaFim||'';
+  if(f!==e.data)return relD(e.data)+(e.hora?' '+e.hora:'')+' até '+relD(f)+(hf?' '+hf:'');
+  return relD(e.data)+(e.hora?' · '+e.hora+(hf?' às '+hf:''):hf?' · até '+hf:'')};
+const evOn=d=>sortEv(agenda().filter(e=>e.data<=d&&fimEv(e)>=d)).map(e=>({...e,_d:d}));
+const horaNoDia=e=>!e._d||e._d===e.data?e.hora||'':e._d===fimEv(e)&&e.horaFim?'até '+e.horaFim:'';
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const empty=(t,col,b)=>`<div class="empty"><p>${t}</p>${col?`<button class="pri" data-act="new" data-col="${col}">${b}</button>`:''}</div>`;
-const evChip=e=>`<button class="ev" style="--c:${cor(e.quem)}" data-act="edit" data-col="${e._col||'eventos'}" data-id="${esc(e.id)}" title="${esc(e.titulo)}">${e.hora?esc(e.hora)+' ':''}${esc(e.titulo)}</button>`;
-const evRow=e=>{const d=parse(e.data);return`<li class="row"><div class="date"><b>${d?d.getDate():''}</b><span>${d?MS[d.getMonth()].slice(0,3):''}</span></div><div class="tx"><b>${esc(e.titulo)}</b><small>${esc(relD(e.data))}${e.hora?' · '+esc(e.hora):''}${e.local?' · '+esc(e.local):''}</small>${who(e.quem)}</div><button class="ghost edit" data-act="edit" data-col="${e._col||'eventos'}" data-id="${esc(e.id)}">Editar</button></li>`};
+const evChip=e=>`<button class="ev" style="--c:${cor(e.quem)}" data-act="edit" data-col="${e._col||'eventos'}" data-id="${esc(e.id)}" title="${esc(e.titulo+' · '+perTxt(e))}">${horaNoDia(e)?esc(horaNoDia(e))+' ':''}${esc(e.titulo)}</button>`;
+const evRow=e=>{const d=parse(e.data);return`<li class="row"><div class="date"><b>${d?d.getDate():''}</b><span>${d?MS[d.getMonth()].slice(0,3):''}</span></div><div class="tx"><b>${esc(e.titulo)}</b><small>${esc(perTxt(e))}${e.local?' · '+esc(e.local):''}</small>${who(e.quem)}</div><button class="ghost edit" data-act="edit" data-col="${e._col||'eventos'}" data-id="${esc(e.id)}">Editar</button></li>`};
 let noLc=false;
 const tfRow=t=>{const late=!t.feita&&t.prazo&&t.prazo<today();return`<li class="row"><button class="chk ${t.feita?'on':''}" data-act="tgl-t" data-id="${esc(t.id)}" aria-label="${t.feita?'Reabrir':'Concluir'}: ${esc(t.titulo)}" aria-pressed="${!!t.feita}">${CHK}</button><div class="tx ${t.feita?'done':''}"><b>${esc(t.titulo)}</b><small>${t.prazo?`<span class="${late?'late':''}">${late?'Atrasada · ':''}${esc(relD(t.prazo))}</span>`:'Sem prazo'}${t.rep?' · '+esc(REP[t.rep]||''):''}${t.sec&&!noLc?'<span class="lc">'+esc(secLbl(t))+'</span>':''}</small>${who(t.quem)}</div><button class="ghost edit" data-act="edit" data-col="tarefas" data-id="${esc(t.id)}">Editar</button></li>`};
 const sortTf=a=>[...a].sort((x,y)=>(x.prazo||'9999').localeCompare(y.prazo||'9999')||(x.titulo||'').localeCompare(y.titulo||''));
@@ -570,7 +576,7 @@ function fillMembers(){
 function rTop(){
   const t=today(),d=new Date();
   $('#hoje').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
-  const sem=agenda().filter(e=>e.data>=t&&e.data<=addDays(t,6)).length;
+  const sem=agenda().filter(e=>fimEv(e)>=t&&e.data<=addDays(t,6)).length;
   const pend2=S.tarefas.filter(x=>!x.feita),late=pend2.filter(x=>x.prazo&&x.prazo<t).length;
   const cp=S.compras.filter(x=>!x.comprado).length;
   $('#stats').innerHTML=[
@@ -581,7 +587,7 @@ function rTop(){
   rFaixa();
 }
 function rInicio(){
-  const t=today(),ev=sortEv(agenda().filter(e=>e.data>=t)).slice(0,6);
+  const t=today(),ev=sortEv(agenda().filter(e=>fimEv(e)>=t)).slice(0,6);
   $('#i-ev').innerHTML=ev.length?ev.map(evRow).join(''):`<li>${empty('Nenhum compromisso marcado. Toque num dia da semana acima ou crie um evento.','eventos','Novo evento')}</li>`;
   const tf=sortTf(S.tarefas.filter(x=>!x.feita)).slice(0,6);
   $('#i-tf').innerHTML=tf.length?tf.map(tfRow).join(''):`<li>${empty(S.tarefas.length?'Tudo em dia. Nenhuma tarefa pendente.':'Ainda não há tarefas. Divida as tarefas da casa entre a família.','tarefas','Nova tarefa')}</li>`;
@@ -598,7 +604,7 @@ function rAgenda(){
   for(let i=0;i<weeks*7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=iso(d),ev=evOn(ds);
     const fe=feriado(ds);cells.push(`<div class="day ${d.getMonth()!==m?'o':''} ${ds===t?'t':''}${dcls(ds)}" role="button" tabindex="0" data-act="dia" data-date="${ds}" aria-label="${d.getDate()} de ${MS[d.getMonth()]}${fe?', '+fe:''}: ver o dia"><b>${d.getDate()}</b>${fe?`<span class="fn">${fe}</span>`:''}${ev.slice(0,3).map(evChip).join('')}${ev.length>3?`<span class="more">+${ev.length-3}</span>`:''}</div>`)}
   $('#cal').innerHTML=DS.map(d=>`<div class="h">${d}</div>`).join('')+cells.join('');
-  const ml=sortEv(agenda().filter(e=>(e.data||'').startsWith(calM.slice(0,7))));
+  const ml=sortEv(agenda().filter(e=>e.data&&e.data.slice(0,7)<=calM.slice(0,7)&&fimEv(e).slice(0,7)>=calM.slice(0,7)));
   $('#cal-l').innerHTML=ml.length?ml.map(evRow).join(''):`<li>${empty('Nenhum evento neste mês. Toque num dia do calendário para marcar.',null)}</li>`;
 }
 function rTarefas(){
@@ -625,7 +631,7 @@ function rFin(){
 }
 function rFam(){
   const t=today();
-  $('#fam-l').innerHTML=S.membros.length?[...S.membros].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(m=>{const n=S.tarefas.filter(x=>x.quem===m.id&&!x.feita).length,e=S.eventos.filter(x=>x.quem===m.id&&x.data>=t).length;
+  $('#fam-l').innerHTML=S.membros.length?[...S.membros].sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(m=>{const n=S.tarefas.filter(x=>x.quem===m.id&&!x.feita).length,e=S.eventos.filter(x=>x.quem===m.id&&fimEv(x)>=t).length;
     return`<button class="mc" data-act="edit" data-col="membros" data-id="${esc(m.id)}" style="--c:${cor(m.id)}"><i>${esc((m.nome||'?').trim().charAt(0).toUpperCase())}</i><span><b>${esc(m.nome)}</b><small>${n} tarefa${n===1?'':'s'} · ${e} evento${e===1?'':'s'}</small></span></button>`}).join(''):empty('Cadastre as pessoas da casa para atribuir tarefas e eventos a cada uma.','membros','Adicionar pessoa');
 }
 /* ================= subseções e anotações ================= */
@@ -646,12 +652,12 @@ function rNb(sec){
   h+=`<div class="subh"><h3>${cur?esc(cur.nome):subs.length?'Tudo em '+esc(NB[sec]):esc(NB[sec])}</h3><div class="ctl"><button class="pri" data-act="new" data-col="eventos"${ds}>Novo evento</button><button class="pri" data-act="new" data-col="tarefas"${ds}>Nova tarefa</button><button class="pri" data-act="new-nota"${ds}>Nova anotação</button>${cur?`<button class="ghost" data-act="edit" data-col="subs" data-id="${esc(cur.id)}">Renomear ou apagar</button>`:''}</div></div>`;
   const srt=(a,b)=>{const fa=a.data&&a.data>=t,fb=b.data&&b.data>=t;if(fa!==fb)return fa?-1:1;if(fa)return(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||''));return String(b.data||'').localeCompare(String(a.data||''))||(b.criado||0)-(a.criado||0)};
   const lbl=x=>sel==='*'&&subNome(x.sub)?esc(subNome(x.sub))+' · ':'';
-  const evs=es.filter(em(sel)).sort(srt);
+  const evs=es.filter(em(sel)).sort((a,b)=>{const fa=fimEv(a)>=t,fb=fimEv(b)>=t;if(fa!==fb)return fa?-1:1;const c=(a.data+(a.hora||'')).localeCompare(b.data+(b.hora||''));return fa?c:-c});
   const tp=sortTf(ts.filter(x=>!x.feita).filter(em(sel))),tf=ts.filter(x=>x.feita).filter(em(sel)).sort((a,b)=>String(b.feitaEm||'').localeCompare(String(a.feitaEm||''))).slice(0,5);
   const list=ns.filter(em(sel)).sort(srt);
   const blk=(nome,n,body)=>`<div class="nbk"><h4>${nome}<small>${n}</small></h4><ul class="list">${body}</ul></div>`;
   let b='';
-  if(evs.length)b+=blk('Agenda',evs.length,evs.map(e=>{const d=parse(e.data);return`<li class="row${e.data&&e.data<t?' past':''}"><div class="date"><b>${d?d.getDate():''}</b><span>${d?MS[d.getMonth()].slice(0,3):''}</span></div><div class="tx"><b>${esc(e.titulo)}</b><small>${lbl(e)}${esc(relD(e.data))}${e.hora?' · '+esc(e.hora):''}${e.local?' · '+esc(e.local):''}</small>${who(e.quem)}</div><button class="ghost edit" data-act="edit" data-col="eventos" data-id="${esc(e.id)}">Editar</button></li>`}).join(''));
+  if(evs.length)b+=blk('Agenda',evs.length,evs.map(e=>{const d=parse(e.data);return`<li class="row${e.data&&fimEv(e)<t?' past':''}"><div class="date"><b>${d?d.getDate():''}</b><span>${d?MS[d.getMonth()].slice(0,3):''}</span></div><div class="tx"><b>${esc(e.titulo)}</b><small>${lbl(e)}${esc(perTxt(e))}${e.local?' · '+esc(e.local):''}</small>${who(e.quem)}</div><button class="ghost edit" data-act="edit" data-col="eventos" data-id="${esc(e.id)}">Editar</button></li>`}).join(''));
   if(tp.length||tf.length){noLc=true;b+=blk('Tarefas',tp.length+(tf.length?` pendente${tp.length===1?'':'s'} · ${tf.length} concluída${tf.length===1?'':'s'}`:''),tp.concat(tf).map(tfRow).join(''));noLc=false}
   if(list.length)b+=blk('Anotações',list.length,list.map(n=>{const d=parse(n.data);return`<li class="row">${d?`<div class="date"><b>${d.getDate()}</b><span>${MS[d.getMonth()].slice(0,3)}</span></div>`:''}<div class="tx"><b>${esc(n.titulo)}</b>${(sel==='*'||d)?`<small>${sel==='*'?esc(subNome(n.sub)):''}${sel==='*'&&d?' · ':''}${d?esc(relD(n.data))+(n.hora?' · '+esc(n.hora):''):''}</small>`:''}${n.texto?`<p class="nt">${esc(n.texto)}</p>`:''}${who(n.quem)}</div><button class="ghost edit" data-act="edit" data-col="notas" data-id="${esc(n.id)}">Editar</button></li>`}).join(''));
   h+=b||`<p class="ex">Nada aqui ainda. Use os botões acima para incluir um evento, uma tarefa ou uma anotação${cur?' nesta subseção':''}.</p>`;
@@ -672,7 +678,7 @@ function rFaixa(){
   if(topV==='dia'){const dd=parse(topD),f=feriado(topD),ev=evOn(topD);
     lb=topD===today()?'Hoje':relD(topD);
     h=`<div class="dayv${dcls(topD)}${topD===today()?' t':''}"><div class="dvh"><div><b>${esc(dd.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</b>${f?`<span class="fn">${f}</span>`:''}</div><button class="pri" data-act="new" data-col="eventos" data-date="${topD}">Novo evento</button></div><ul class="list">${ev.length?ev.map(evRow).join(''):'<li class="ex">Nada marcado para este dia.</li>'}</ul></div>`}
-  else if(topV==='semana'){const ds=[0,1,2,3,4,5,6].map(i=>addDays(topD,i));
+  else if(topV==='semana'){const dom=addDays(topD,-parse(topD).getDay()),ds=[0,1,2,3,4,5,6].map(i=>addDays(dom,i));
     lb=fmtD(ds[0])+' a '+fmtD(ds[6]);h=ds.map(d=>cel(d,false)).join('')}
   else{const f=parse(topD.slice(0,7)+'-01'),y=f.getFullYear(),m=f.getMonth(),st=new Date(y,m,1-f.getDay());
     const n=Math.ceil((f.getDay()+new Date(y,m+1,0).getDate())/7)*7;
@@ -690,10 +696,10 @@ function rDet(){
   if(!detK||(!DETT[detK]&&detK!=='dia'))return;
   const t=today();let ti='',su=[],b='';
   if(detK==='ev'){
-    const fim=addDays(t,6),a=sortEv(agenda().filter(e=>e.data>=t&&e.data<=fim)),dias=[...new Set(a.map(e=>e.data))];
+    const fim=addDays(t,6),a=sortEv(agenda().filter(e=>fimEv(e)>=t&&e.data<=fim)),dE=e=>e.data<t?t:e.data,dias=[...new Set(a.map(dE))].sort();
     ti=pl(a.length,'evento','eventos')+' de hoje a '+fmtD(fim);
-    su=dias.map(d=>({t:relD(d)+': '+a.filter(e=>e.data===d).length}));
-    b=a.length?dias.map(d=>grp(relD(d)+(feriado(d)?' · '+feriado(d):''),a.filter(e=>e.data===d),evRow)).join(''):'<p class="ex">Nenhum evento nos próximos 7 dias.</p>';
+    su=dias.map(d=>({t:relD(d)+': '+a.filter(e=>dE(e)===d).length}));
+    b=a.length?dias.map(d=>grp(relD(d)+(feriado(d)?' · '+feriado(d):''),a.filter(e=>dE(e)===d),evRow)).join(''):'<p class="ex">Nenhum evento nos próximos 7 dias.</p>';
   }else if(detK==='tf'){
     const a=sortTf(S.tarefas.filter(x=>!x.feita)),late=a.filter(x=>x.prazo&&x.prazo<t),hj=a.filter(x=>x.prazo===t),prox=a.filter(x=>x.prazo&&x.prazo>t),sp=a.filter(x=>!x.prazo);
     ti=pl(a.length,'tarefa pendente','tarefas pendentes');
@@ -703,7 +709,7 @@ function rDet(){
     b=a.length?grp('Atrasadas',late,tfRow)+grp('Para hoje',hj,tfRow)+grp('Próximas',prox,tfRow)+grp('Sem prazo',sp,tfRow):'<p class="ex">Nenhuma tarefa pendente.</p>';
   }else if(detK==='dia'){
     const ds=detDia,f=feriado(ds),dd=parse(ds);
-    const ev=sortEv(agenda().filter(e=>e.data===ds&&!e._col)),tf=sortTf(S.tarefas.filter(x=>x.prazo===ds)),nt=S.notas.filter(n=>n.data===ds).sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
+    const ev=evOn(ds).filter(e=>!e._col),tf=sortTf(S.tarefas.filter(x=>x.prazo===ds)),nt=S.notas.filter(n=>n.data===ds).sort((a,b)=>(a.hora||'99').localeCompare(b.hora||'99'));
     ti=(ds===t?'Hoje, ':'')+dd.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});ti=ti.charAt(0).toUpperCase()+ti.slice(1);
     su=[...(f?[{t:f}]:[]),{t:pl(ev.length,'evento','eventos')},{t:pl(tf.length,'tarefa','tarefas')},{t:pl(nt.length,'anotação','anotações')}];
     const ntRow=n=>`<li class="row"><div class="tx"><b>${esc(n.titulo)}</b><small>${esc(secLbl(n))}${n.hora?' · '+esc(n.hora):''}</small>${n.texto?`<p class="nt">${esc(n.texto)}</p>`:''}${who(n.quem)}</div><button class="ghost edit" data-act="edit" data-col="notas" data-id="${esc(n.id)}">Editar</button></li>`;
@@ -747,10 +753,10 @@ function trocaTipo(to){
   const sec=src.sec||'',sub=src.sub||'';
   const m={titulo:src.titulo||'',quem:src.quem||''};
   if(sec){m.sec=sec;m.sub=sub}
-  if(to==='eventos')Object.assign(m,{data:dt||today(),hora:src.hora||'',local:src.local||'',nota:tx});
+  if(to==='eventos')Object.assign(m,{data:dt||today(),hora:src.hora||'',dataFim:src.dataFim>dt?src.dataFim:dt||today(),horaFim:src.horaFim||'',local:src.local||'',nota:tx});
   else if(to==='tarefas')Object.assign(m,{prazo:dt,rep:src.rep||'',nota:tx});
   else Object.assign(m,{sub:sub||(S.subs.find(x=>x.sec===sec)||{}).id||'',data:dt,hora:src.hora||'',texto:tx});
-  if(base&&base.col===to){openForm(to,base.id);Object.entries(m).forEach(([k,v])=>{const x=$('#f-'+k);if(x)x.value=v});cur.carry=src;cur.backDia=bd;return}
+  if(base&&base.col===to){openForm(to,base.id);Object.entries(m).forEach(([k,v])=>{const x=$('#f-'+k);if(x)x.value=v});cur.carry=src;cur.backDia=bd;cur.ini=m.data;return}
   openForm(to,null,m);cur.carry=src;cur.backDia=bd;
   if(base){cur.from=base;cur.id=base.id;$('#dlg-f h2').textContent='Transformar em '+F[to].t}
 }
@@ -764,6 +770,7 @@ function openForm(col,id,preset){
   cur={col,id:it?it.id:uid(),orig:it||{},pre:it?{}:{...preset}};
   const v=it?{...it}:{...preset};
   if(!it){if(col==='membros')v.cor=CORES[S.membros.length%CORES.length];if(col==='financas'){v.data=v.data||(finM===today().slice(0,7)?today():finM+'-01');v.tipo=v.tipo||'saida'}if(col==='eventos')v.data=v.data||today();if(v.quem===undefined&&sc.f.some(x=>x[2]==='member'))v.quem=$('#eu').value}
+  if(col==='eventos'){v.dataFim=fimEv(v);cur.ini=v.data}
   const ms=[...S.membros].sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
   const fld=([k,l,ty,req,opts])=>{const id='f-'+k,val=v[k]??'',rq=req?' required':'';let c;
     if(ty==='textarea')c=`<textarea id="${id}"${rq} maxlength="1000">${esc(val)}</textarea>`;
@@ -781,11 +788,24 @@ function openForm(col,id,preset){
   $('#dlg-f').innerHTML=`<div class="fhd"><h2>${it?'Editar':(sc.g==='a'?'Nova':'Novo')} ${sc.t}</h2>${tpH}</div>${lcF}${out.join('')}${col==='subs'&&it&&S.notas.some(n=>n.sub===it.id)?`<p class="ex">Apagar esta subseção também apaga as ${S.notas.filter(n=>n.sub===it.id).length} anotações dela.</p>`:''}${it&&it.porEm?`<p class="ex">Última alteração${mem(it.por)?' por '+esc(mem(it.por).nome):''} em ${esc(new Date(it.porEm).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}<p class="ex" id="f-err" style="color:var(--bad);display:none">Preencha os campos obrigatórios.</p><div class="acts">${it?'<button type="button" class="dang" data-act="f-del">Apagar</button>':''}<button type="button" data-act="f-close">Cancelar</button><button class="pri">Salvar</button></div>`;
   if(!$('#dlg').open)$('#dlg').showModal();setTimeout(()=>{const x=$('#dlg-f input,#dlg-f textarea');x&&x.focus()},30);
 }
+/* mudou o início: o término acompanha, mantendo a duração em dias */
+$('#dlg-f').addEventListener('change',e=>{
+  if(e.target.id!=='f-data'||!cur||cur.col!=='eventos')return;
+  const n=e.target.value,f=$('#f-dataFim');if(!n||n<'2000')return;
+  const dur=cur.ini&&f.value>cur.ini?Math.round((parse(f.value)-parse(cur.ini))/864e5):0;
+  f.value=addDays(n,dur);cur.ini=n;
+});
 $('#dlg-f').addEventListener('submit',e=>{
   e.preventDefault();if(!cur)return;
   const sc=F[cur.col],v={};let ok=true;
   sc.f.forEach(([k,,ty,req])=>{let x=$('#f-'+k).value.trim();if(ty==='money'){x=x.replace(/\./g,'').replace(',','.');x=x===''?'':Math.round(parseFloat(x)*100)/100;if(x!==''&&!isFinite(x))x=''}v[k]=x;if(req&&(x===''||x==null))ok=false});
-  if(!ok){$('#f-err').style.display='block';return}
+  const erro=t=>{$('#f-err').textContent=t;$('#f-err').style.display='block'};
+  if(!ok){erro('Preencha os campos obrigatórios.');return}
+  if(cur.col==='eventos'){
+    if(v.dataFim&&v.dataFim<v.data){erro('O término não pode ser antes do início.');return}
+    if(v.dataFim===v.data)v.dataFim='';
+    if(!v.dataFim&&v.hora&&v.horaFim&&v.horaFim<=v.hora){erro('A hora de término precisa ser depois da hora de início. Se o evento passa da meia-noite, coloque o término no dia seguinte.');return}
+  }
   const data={...cur.pre,...cur.orig,...v};if(cur.col==='subs'&&!cur.orig.id&&data.sec){SEL[data.sec]=cur.id;data.ordem=Date.now()}if(cur.col==='notas'&&data.sub){const sx=S.subs.find(x=>x.id===data.sub);if(sx)data.sec=sx.sec}
   if(['notas','eventos','tarefas'].includes(cur.col)&&data.sec&&data.sub)SEL[data.sec]=data.sub;if(!cur.orig.id){data.criado=Date.now();if(cur.col==='recados')data.em=Date.now()}
   const c=cur;$('#dlg').close();
