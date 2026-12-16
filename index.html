@@ -744,6 +744,17 @@ function rNtf(){
     h+=`<li class="row lg${nv?' nv':''}"><span class="av" style="--c:${cor(e.por)}">${esc(String(e.nome||'?').charAt(0).toUpperCase())}</span><div class="tx"><p><b>${esc(e.nome||'Alguém')}</b> ${esc(e.acao)} ${esc(COLN[col]||'')}${e.alvo?` “${esc(e.alvo)}”`:''}${e.onde?` em ${esc(e.onde)}`:''}</p><small>${esc(hm(e.em))}${e.det?' · '+esc(e.det):''}</small></div>${abre?`<button class="ghost edit" data-act="edit" data-col="${col}" data-id="${esc(e.alvoId)}">Abrir</button>`:''}</li>`}
   $('#ntf-b').innerHTML=h+'</ul>';
 }
+/* duplicar: abre um formulário novo com os dados da tela; o original não muda */
+function duplica(){
+  if(!cur||!cur.orig.id)return;
+  const col=cur.col,bd=cur.backDia,o=cur.orig,m={};
+  F[col].f.forEach(([k])=>{const x=$('#f-'+k);if(x)m[k]=x.value.trim()});
+  if(o.sec){m.sec=o.sec;if(col!=='notas')m.sub=o.sub||''}
+  openForm(col,null,m);cur.backDia=bd;
+  $('#dlg-f h2').textContent='Duplicar '+F[col].t;
+  $('#dlg-f .fhd').insertAdjacentHTML('afterend',`<p class="ex" style="margin-top:0">Cópia de “${esc(cut(alvoDe(col,o)))}”. Atualize o que mudar e salve; o original continua como está.</p>`);
+  $('#dlg').scrollTop=0;
+}
 /* trocar o tipo no formulário: anotação, tarefa ou evento */
 function trocaTipo(to){
   if(!cur||cur.col===to)return;const bd=cur.backDia;
@@ -785,7 +796,7 @@ function openForm(col,id,preset){
   const lcF=(col==='eventos'||col==='tarefas')&&secLbl(v)?`<p class="ex" style="margin-top:-6px">Em ${esc(secLbl(v))}</p>`:'';
   const TP=[['notas','Anotação'],['tarefas','Tarefa'],['eventos','Evento']],tpOk=TP.some(x=>x[0]===col);
   const tpH=tpOk?`<div class="seg tipo" role="group" aria-label="Tipo">${TP.filter(([c])=>c!=='notas'||v.sec||S.subs.length).map(([c,l])=>`<button type="button" data-act="f-tipo" data-col="${c}" aria-pressed="${c===col}">${l}</button>`).join('')}</div>`:'';
-  $('#dlg-f').innerHTML=`<div class="fhd"><h2>${it?'Editar':(sc.g==='a'?'Nova':'Novo')} ${sc.t}</h2>${tpH}</div>${lcF}${out.join('')}${col==='subs'&&it&&S.notas.some(n=>n.sub===it.id)?`<p class="ex">Apagar esta subseção também apaga as ${S.notas.filter(n=>n.sub===it.id).length} anotações dela.</p>`:''}${it&&it.porEm?`<p class="ex">Última alteração${mem(it.por)?' por '+esc(mem(it.por).nome):''} em ${esc(new Date(it.porEm).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}<p class="ex" id="f-err" style="color:var(--bad);display:none">Preencha os campos obrigatórios.</p><div class="acts">${it?'<button type="button" class="dang" data-act="f-del">Apagar</button>':''}<button type="button" data-act="f-close">Cancelar</button><button class="pri">Salvar</button></div>`;
+  $('#dlg-f').innerHTML=`<div class="fhd"><h2>${it?'Editar':(sc.g==='a'?'Nova':'Novo')} ${sc.t}</h2>${tpH}</div>${lcF}${out.join('')}${col==='subs'&&it&&S.notas.some(n=>n.sub===it.id)?`<p class="ex">Apagar esta subseção também apaga as ${S.notas.filter(n=>n.sub===it.id).length} anotações dela.</p>`:''}${it&&it.porEm?`<p class="ex">Última alteração${mem(it.por)?' por '+esc(mem(it.por).nome):''} em ${esc(new Date(it.porEm).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</p>`:''}<p class="ex" id="f-err" style="color:var(--bad);display:none">Preencha os campos obrigatórios.</p><div class="acts">${it?'<button type="button" class="dang" data-act="f-del">Apagar</button>':''}${it&&tpOk?'<button type="button" data-act="f-dup">Duplicar</button>':''}<button type="button" data-act="f-close">Cancelar</button><button class="pri">Salvar</button></div>`;
   if(!$('#dlg').open)$('#dlg').showModal();setTimeout(()=>{const x=$('#dlg-f input,#dlg-f textarea');x&&x.focus()},30);
 }
 /* mudou o início: o término acompanha, mantendo a duração em dias */
@@ -846,6 +857,7 @@ function act(el){
   else if(a==='minhas'){const e=$('#eu').value;if(!e){toast('Escolha no topo quem está usando.');$('#eu').focus();return}$('#tf-quem').value=e;$('#tf-st').value='p';rTarefas()}
   else if(a==='f-close')$('#dlg').close();
   else if(a==='f-tipo')trocaTipo(el.dataset.col);
+  else if(a==='f-dup')duplica();
   else if(a==='f-del'){const c=cur;$('#dlg').close();if(c)del(c.col,c.id)}
   else if(a==='cal'){const n=+el.dataset.n;calM=n?addMonths(calM,n):today().slice(0,7)+'-01';rAgenda()}
   else if(a==='fin'){const n=+el.dataset.n;finM=n?addMonths(finM+'-01',n).slice(0,7):today().slice(0,7);rFin()}
